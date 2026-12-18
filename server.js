@@ -167,7 +167,10 @@ app.get('/sub/:id/:ep/:file', async (req, res) => {
 });
 
 /* admin */
-app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+/* pages: work from ./public, or from the repo root if the files were uploaded flat */
+const PUBLIC = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
+app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(PUBLIC, 'index.html')));
+app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC, 'admin.html')));
 app.post('/admin/login', (req, res) => {
   if (tooMany(req.ip)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   const ok = env.ADMIN_PASSWORD && crypto.timingSafeEqual(sha(req.body && req.body.password), sha(env.ADMIN_PASSWORD));
@@ -269,7 +272,6 @@ app.delete('/admin/api/titles/:id', needAdmin, async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: 'Delete failed' }); }
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
 
 (async () => {
   await pool.query(`CREATE TABLE IF NOT EXISTS catalog_titles(
