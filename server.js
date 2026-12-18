@@ -1,0 +1,282 @@
+'use strict';
+/* Every Stream server: public site + JSON API + admin panel.
+   Videos are stored on this server's disk (DATA_DIR/media). On Render, attach a Persistent Disk and set DATA_DIR to its mount path,
+   otherwise files are deleted on every deploy/restart. Uploads arrive in small chunks (resumable), downloads support Range (seeking). */
+const express = require('express');
+const crypto = require('crypto');
+const path = require('path');
+const { Pool } = require('pg');
+const fs = require('fs');
+const fsp = fs.promises;
+
+const env = process.env;
+const PORT = env.PORT || 10000;
+const need = ['DATABASE_URL', 'ADMIN_PASSWORD', 'SESSION_SECRET'];
+const missing = need.filter(k => !env[k]);
+if (missing.length) console.warn('WARNING missing environment variables: ' + missing.join(', '));
+
+const DATA_DIR = env.DATA_DIR || path.join(__dirname, 'data');
+const MEDIA_DIR = path.join(DATA_DIR, 'media');
+const TMP_DIR = path.join(DATA_DIR, 'tmp');
+fs.mkdirSync(MEDIA_DIR, { recursive: true });
+fs.mkdirSync(TMP_DIR, { recursive: true });
+const MAX_UPLOAD = (parseFloat(env.MAX_UPLOAD_GB) || 5) * 1024 ** 3;
+const CHUNK = 8 * 1024 * 1024;
+const pool = new Pool({ connectionString: env.DATABASE_URL, ssl: env.DATABASE_SSL === 'false' ? false : { rejectUnauthorized: false } });
+
+/* ---------- auth ---------- */
+const hmac = v => crypto.createHmac('sha256', env.SESSION_SECRET || 'dev-secret').update(v).digest('hex');
+const sha = v => crypto.createHash('sha256').update(String(v)).digest();
+function makeToken() { const exp = Date.now() + 7 * 864e5; return exp + '.' + hmac(String(exp)); }
+function validToken(t) {
+  if (!t) return false;
+  const [exp, sig] = t.split('.');
+  if (!exp || !sig || +exp < Date.now()) return false;
+  const a = Buffer.from(sig), b = Buffer.from(hmac(exp));
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+function getCookie(req, name) {
+  const m = (req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(name + '='));
+  return m ? decodeURIComponent(m.slice(name.length + 1)) : '';
+}
+const needAdmin = (req, res, next) => validToken(getCookie(req, 'zp_admin')) ? next() : res.status(401).json({ error: 'login required' });
+const fails = new Map();
+function tooMany(ip) { const f = fails.get(ip); return f && f.n >= 10 && Date.now() - f.t < 15 * 60e3; }
+function noteFail(ip) { const f = fails.get(ip); if (!f || Date.now() - f.t > 15 * 60e3) fails.set(ip, { n: 1, t: Date.now() }); else f.n++; }
+
+/* ---------- helpers ---------- */
+const TYPES = ['movie', 'series', 'anime'];
+const QUALITIES = ['SD', 'HD', 'FHD', '4K'];
+const VIDEO_TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska' };
+const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
+const list = (v, max = 10) => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 30)).filter(Boolean).slice(0, max);
+const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'title';
+const hueOf = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % 360; };
+const runtimeOf = r => r.type === 'movie' ? (r.runtime || '') : 'S' + String(r.season || 1).padStart(2, '0') + ' · ' + r.episodes.length + ' eps';
+const safeKey = k => typeof k === 'string' && /^media\/[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/.test(k) && !k.includes('..');
+const fileOf = k => path.basename(k);
+const safeEq = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
+const mediaUrl = key => { const f = fileOf(key), exp = Date.now() + 6 * 3600e3; return '/media/' + encodeURIComponent(f) + '?exp=' + exp + '&sig=' + hmac('media:' + f + ':' + exp); };
+
+function clean(b, existing) {
+  const e = [];
+  const title = str(b.title, 200); if (!title) e.push('Title is required');
+  const type = TYPES.includes(b.type) ? b.type : null; if (!type) e.push('Type must be movie, series or anime');
+  if (b.rights !== true) e.push('Rights confirmation is required');
+  let eps = Array.isArray(b.episodes) ? b.episodes.slice(0, 300) : [];
+  if (type === 'movie') eps = eps.slice(0, 1);
+  if (!eps.length) e.push('Add at least one episode / video');
+  const episodes = eps.map((x, i) => {
+    const videos = {};
+    for (const [lang, key] of Object.entries(x.videos || {})) {
+      const l = str(lang, 30);
+      if (l && safeKey(key)) videos[l] = key;
+    }
+    if (!Object.keys(videos).length) e.push('Episode ' + (i + 1) + ' needs a video');
+    const subs = {};
+    for (const [lang, text] of Object.entries(x.subs || {})) {
+      const l = str(lang, 30), t = String(text || '').replace(/^\uFEFF/, '');
+      if (l && t.length < 400000 && /^WEBVTT/.test(t.trim())) subs[l] = t; else if (l) e.push('Subtitle "' + l + '" must be a .vtt (WebVTT) file');
+    }
+    return { t: str(x.t, 200) || (type === 'movie' ? title : 'Episode ' + (i + 1)), len: str(x.len, 20), videos, subs };
+  });
+  let poster;
+  if (b.poster === undefined) poster = undefined;
+  else if (b.poster === '' || b.poster === null) poster = null;
+  else if (typeof b.poster === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.poster) && b.poster.length < 900000) poster = b.poster;
+  else e.push('Poster must be a small jpg/png/webp image');
+  const year = parseInt(b.year, 10);
+  const row = {
+    title, type, year: year >= 1900 && year <= 2100 ? year : new Date().getFullYear(),
+    lang: list(b.lang), genre: list(b.genre),
+    quality: QUALITIES.includes(b.quality) ? b.quality : 'HD', rating: str(b.rating, 12) || 'UA 13+',
+    runtime: str(b.runtime, 30), season: Math.min(50, Math.max(1, parseInt(b.season, 10) || 1)),
+    description: str(b.description, 2000), poster, episodes
+  };
+  if (!row.lang.length) row.lang = [...new Set(episodes.flatMap(x => Object.keys(x.videos)))];
+  return { row, errors: e };
+}
+
+const publicItem = r => {
+  const it = {
+    id: r.id, title: r.title, type: r.type, year: r.year, lang: r.lang, genre: r.genre, quality: r.quality, rating: r.rating,
+    runtime: runtimeOf({ type: r.type, runtime: r.runtime, season: r.season, episodes: r.episodes }),
+    hue: [hueOf(r.title), (hueOf(r.title) + 60) % 360], desc: r.description,
+    poster: r.has_poster ? '/poster/' + encodeURIComponent(r.id) + '?v=' + Math.floor(new Date(r.updated_at).getTime() / 1000) : null
+  };
+  if (r.type !== 'movie') it.episodes = r.episodes.map(x => ({ t: x.t, len: x.len }));
+  return it;
+};
+const COLS = 'id,title,type,year,lang,genre,quality,rating,runtime,season,description,episodes,updated_at,(poster IS NOT NULL) AS has_poster';
+const deleteKeys = async keys => { for (const k of keys) { try { await fsp.unlink(path.join(MEDIA_DIR, fileOf(k))); } catch (e) { if (e.code !== 'ENOENT') console.warn('delete failed', k, e.message); } } };
+const keysOf = eps => (eps || []).flatMap(x => Object.values(x.videos || {}));
+
+/* ---------- app ---------- */
+const app = express();
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin' }); next(); });
+app.use(express.json({ limit: '4mb' }));
+
+/* public API */
+app.get('/api/titles', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT ' + COLS + ' FROM catalog_titles ORDER BY year DESC, created_at DESC');
+    res.set('Cache-Control', 'no-store').json(rows.map(publicItem));
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+app.get('/poster/:id', async (req, res) => {
+  try {
+    const { rows } = await pool.query('SELECT poster FROM catalog_titles WHERE id=$1', [req.params.id]);
+    const m = rows[0] && rows[0].poster && rows[0].poster.match(/^data:(image\/[a-z]+);base64,(.+)$/);
+    if (!m) return res.sendStatus(404);
+    res.set({ 'Content-Type': m[1], 'Cache-Control': 'public, max-age=86400' }).send(Buffer.from(m[2], 'base64'));
+  } catch (e) { res.sendStatus(500); }
+});
+app.get('/api/play/:id/:ep', async (req, res) => {
+  try {
+    const ep = parseInt(req.params.ep, 10);
+    const { rows } = await pool.query('SELECT episodes FROM catalog_titles WHERE id=$1', [req.params.id]);
+    const E = rows[0] && rows[0].episodes[ep - 1];
+    if (!E) return res.status(404).json({ error: 'not found' });
+    const audio = {};
+    for (const [lang, key] of Object.entries(E.videos)) {
+      audio[lang] = mediaUrl(key);
+    }
+    const subs = {};
+    for (const lang of Object.keys(E.subs || {})) subs[lang] = '/sub/' + encodeURIComponent(req.params.id) + '/' + ep + '/' + encodeURIComponent(lang) + '.vtt';
+    res.set('Cache-Control', 'no-store').json({ audio, subs });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
+});
+app.get('/media/:file', (req, res) => {
+  const f = req.params.file, exp = Number(req.query.exp);
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/.test(f) || f.includes('..')) return res.sendStatus(404);
+  if (!(exp > Date.now()) || !safeEq(req.query.sig || '', hmac('media:' + f + ':' + exp))) return res.sendStatus(403);
+  res.sendFile(f, { root: MEDIA_DIR, acceptRanges: true, headers: { 'Cache-Control': 'private, max-age=3600' } }, err => {
+    if (err && !res.headersSent) res.sendStatus(err.code === 'ENOENT' ? 404 : 500);
+  });
+});
+app.get('/sub/:id/:ep/:file', async (req, res) => {
+  try {
+    const lang = req.params.file.replace(/\.vtt$/, '');
+    const { rows } = await pool.query('SELECT episodes FROM catalog_titles WHERE id=$1', [req.params.id]);
+    const t = rows[0] && rows[0].episodes[parseInt(req.params.ep, 10) - 1] && rows[0].episodes[parseInt(req.params.ep, 10) - 1].subs[lang];
+    if (!t) return res.sendStatus(404);
+    res.set({ 'Content-Type': 'text/vtt; charset=utf-8', 'Cache-Control': 'public, max-age=3600' }).send(t);
+  } catch (e) { res.sendStatus(500); }
+});
+
+/* admin */
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+app.post('/admin/login', (req, res) => {
+  if (tooMany(req.ip)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
+  const ok = env.ADMIN_PASSWORD && crypto.timingSafeEqual(sha(req.body && req.body.password), sha(env.ADMIN_PASSWORD));
+  if (!ok) { noteFail(req.ip); return res.status(401).json({ error: 'Wrong password' }); }
+  fails.delete(req.ip);
+  res.cookie('zp_admin', makeToken(), { httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: 7 * 864e5, path: '/' });
+  res.json({ ok: true });
+});
+app.post('/admin/logout', (req, res) => { res.clearCookie('zp_admin', { path: '/' }); res.json({ ok: true }); });
+app.get('/admin/api/me', (req, res) => res.json({ admin: validToken(getCookie(req, 'zp_admin')) }));
+
+app.get('/admin/api/titles', needAdmin, async (req, res) => {
+  const { rows } = await pool.query('SELECT ' + COLS + ' FROM catalog_titles ORDER BY created_at DESC');
+  res.json(rows.map(r => ({ ...r, poster_url: r.has_poster ? '/poster/' + encodeURIComponent(r.id) + '?v=' + Math.floor(new Date(r.updated_at).getTime() / 1000) : null })));
+});
+const extOf = name => (String(name || '').split('.').pop() || '').toLowerCase();
+const validId = id => /^[a-f0-9]{16}$/.test(id);
+app.post('/admin/api/upload/init', needAdmin, async (req, res) => {
+  try {
+    const ext = extOf(req.body.filename);
+    if (!VIDEO_TYPES[ext]) return res.status(400).json({ error: 'Allowed video types: ' + Object.keys(VIDEO_TYPES).join(', ') });
+    if (Number(req.body.size) > MAX_UPLOAD) return res.status(400).json({ error: 'File too large (max ' + (MAX_UPLOAD / 1024 ** 3) + ' GB)' });
+    const id = crypto.randomBytes(8).toString('hex');
+    await fsp.writeFile(path.join(TMP_DIR, id), '');
+    res.json({ id, chunk: CHUNK });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not start upload' }); }
+});
+app.get('/admin/api/upload/:id', needAdmin, async (req, res) => {
+  if (!validId(req.params.id)) return res.sendStatus(404);
+  try { res.json({ size: (await fsp.stat(path.join(TMP_DIR, req.params.id))).size }); } catch (e) { res.sendStatus(404); }
+});
+app.put('/admin/api/upload/:id', needAdmin, async (req, res) => {
+  if (!validId(req.params.id)) return res.sendStatus(404);
+  const file = path.join(TMP_DIR, req.params.id);
+  let st; try { st = await fsp.stat(file); } catch (e) { return res.sendStatus(404); }
+  if (Number(req.query.offset) !== st.size) return res.status(409).json({ size: st.size });
+  let got = 0, done = false;
+  const out = fs.createWriteStream(file, { flags: 'a' });
+  const fail = (code, msg) => { if (done) return; done = true; out.destroy(); if (!res.headersSent) res.status(code).json({ error: msg }); };
+  req.on('data', c => { got += c.length; if (got > CHUNK * 2 || st.size + got > MAX_UPLOAD) { fail(413, 'Chunk too large'); req.destroy(); } });
+  req.on('aborted', () => { done = true; out.end(); });
+  out.on('error', () => fail(500, 'Disk write failed (disk full?)'));
+  out.on('finish', () => { if (!done) { done = true; res.json({ size: st.size + got }); } });
+  req.pipe(out);
+});
+app.post('/admin/api/upload/:id/finish', needAdmin, async (req, res) => {
+  try {
+    if (!validId(req.params.id)) return res.sendStatus(404);
+    const ext = extOf(req.body.filename);
+    if (!VIDEO_TYPES[ext]) return res.status(400).json({ error: 'Bad file type' });
+    const file = path.join(TMP_DIR, req.params.id);
+    const st = await fsp.stat(file);
+    if (!st.size || (req.body.size && Number(req.body.size) !== st.size)) return res.status(400).json({ error: 'Upload incomplete, please try again' });
+    const base = str(req.body.filename, 200).replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'video';
+    const key = 'media/' + crypto.randomBytes(6).toString('hex') + '-' + base + '.' + ext;
+    await fsp.rename(file, path.join(MEDIA_DIR, fileOf(key)));
+    res.json({ key });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not finish upload' }); }
+});
+async function saveTitle(id, body, creating) {
+  const { rows } = await pool.query('SELECT episodes FROM catalog_titles WHERE id=$1', [id]);
+  const old = rows[0];
+  const { row, errors } = clean(body, old);
+  if (errors.length) return { errors };
+  const vals = [row.title, row.type, row.year, row.lang, row.genre, row.quality, row.rating, row.runtime, row.season,
+    hueOf(row.title), (hueOf(row.title) + 60) % 360, row.description, JSON.stringify(row.episodes)];
+  if (creating) {
+    await pool.query(`INSERT INTO catalog_titles(id,title,type,year,lang,genre,quality,rating,runtime,season,hue1,hue2,description,episodes,poster,rights_note)
+      VALUES($14,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$15,'confirmed by admin')`, [...vals, id, row.poster || null]);
+  } else {
+    await pool.query(`UPDATE catalog_titles SET title=$1,type=$2,year=$3,lang=$4,genre=$5,quality=$6,rating=$7,runtime=$8,season=$9,hue1=$10,hue2=$11,description=$12,episodes=$13::jsonb,
+      poster=CASE WHEN $15::boolean THEN $16 ELSE poster END, updated_at=now() WHERE id=$14`, [...vals, id, row.poster !== undefined, row.poster || null]);
+    const keep = new Set(keysOf(row.episodes));
+    deleteKeys(keysOf(old.episodes).filter(k => !keep.has(k)));
+  }
+  return { id };
+}
+app.post('/admin/api/titles', needAdmin, async (req, res) => {
+  try {
+    let id = slug(str(req.body.title, 200)) + (parseInt(req.body.year, 10) ? '-' + parseInt(req.body.year, 10) : '');
+    const base = id; let n = 2;
+    while ((await pool.query('SELECT 1 FROM catalog_titles WHERE id=$1', [id])).rowCount) id = base + '-' + n++;
+    const r = await saveTitle(id, req.body, true);
+    r.errors ? res.status(400).json({ error: r.errors.join('. ') }) : res.json(r);
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Save failed' }); }
+});
+app.put('/admin/api/titles/:id', needAdmin, async (req, res) => {
+  try {
+    if (!(await pool.query('SELECT 1 FROM catalog_titles WHERE id=$1', [req.params.id])).rowCount) return res.sendStatus(404);
+    const r = await saveTitle(req.params.id, req.body, false);
+    r.errors ? res.status(400).json({ error: r.errors.join('. ') }) : res.json(r);
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Save failed' }); }
+});
+app.delete('/admin/api/titles/:id', needAdmin, async (req, res) => {
+  try {
+    const { rows } = await pool.query('DELETE FROM catalog_titles WHERE id=$1 RETURNING episodes', [req.params.id]);
+    if (rows[0]) deleteKeys(keysOf(rows[0].episodes));
+    res.json({ ok: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Delete failed' }); }
+});
+
+app.use(express.static(path.join(__dirname, 'public')));
+
+(async () => {
+  await pool.query(`CREATE TABLE IF NOT EXISTS catalog_titles(
+    id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, year INT, lang TEXT[] DEFAULT '{}', genre TEXT[] DEFAULT '{}',
+    quality TEXT, rating TEXT, runtime TEXT, season INT DEFAULT 1, hue1 INT, hue2 INT, description TEXT, poster TEXT, rights_note TEXT,
+    episodes JSONB NOT NULL DEFAULT '[]', created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now())`);
+  const sweep = async () => { try { for (const f of await fsp.readdir(TMP_DIR)) { const p = path.join(TMP_DIR, f); if (Date.now() - (await fsp.stat(p)).mtimeMs > 864e5) await fsp.unlink(p); } } catch (e) {} };
+  sweep(); setInterval(sweep, 6 * 3600e3).unref();
+  app.listen(PORT, () => console.log('Every Stream listening on ' + PORT + '; database initialized.'));
+})().catch(e => { console.error('Startup failed:', e); process.exit(1); });
