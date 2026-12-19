@@ -47,30 +47,7 @@ function noteFail(ip) { const f = fails.get(ip); if (!f || Date.now() - f.t > 15
 /* ---------- helpers ---------- */
 const TYPES = ['movie', 'series', 'anime'];
 const QUALITIES = ['SD', 'HD', 'FHD', '4K'];
-const VIDEO_TYPES = Object.freeze({
-  mp4: 'video/mp4',
-  m4v: 'video/x-m4v',
-  webm: 'video/webm',
-  mov: 'video/quicktime',
-  mkv: 'video/x-matroska',
-  avi: 'video/x-msvideo',
-  flv: 'video/x-flv',
-  wmv: 'video/x-ms-wmv',
-  mpg: 'video/mpeg',
-  mpeg: 'video/mpeg',
-  '3gp': 'video/3gpp',
-  '3g2': 'video/3gpp2',
-  mts: 'video/mp2t',
-  m2ts: 'video/mp2t',
-  ts: 'video/mp2t',
-  vob: 'video/dvd',
-  asf: 'video/x-ms-asf',
-  f4v: 'video/mp4',
-  mxf: 'application/mxf',
-  dv: 'video/x-dv',
-  ogv: 'video/ogg',
-  ogg: 'video/ogg'
-});
+const VIDEO_TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska' };
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const list = (v, max = 10) => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 30)).filter(Boolean).slice(0, max);
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'title';
@@ -124,13 +101,13 @@ const publicItem = r => {
   const it = {
     id: r.id, title: r.title, type: r.type, year: r.year, lang: r.lang, genre: r.genre, quality: r.quality, rating: r.rating,
     runtime: runtimeOf({ type: r.type, runtime: r.runtime, season: r.season, episodes: r.episodes }),
-    hue: [hueOf(r.title), (hueOf(r.title) + 60) % 360], desc: r.description,
+    hue: [hueOf(r.title), (hueOf(r.title) + 60) % 360], desc: r.description, views: r.views | 0,
     poster: r.has_poster ? '/poster/' + encodeURIComponent(r.id) + '?v=' + Math.floor(new Date(r.updated_at).getTime() / 1000) : null
   };
   if (r.type !== 'movie') it.episodes = r.episodes.map(x => ({ t: x.t, len: x.len }));
   return it;
 };
-const COLS = 'id,title,type,year,lang,genre,quality,rating,runtime,season,description,episodes,updated_at,(poster IS NOT NULL) AS has_poster';
+const COLS = 'id,title,type,year,lang,genre,quality,rating,runtime,season,description,episodes,views,updated_at,(poster IS NOT NULL) AS has_poster';
 const deleteKeys = async keys => { for (const k of keys) { try { await fsp.unlink(path.join(MEDIA_DIR, fileOf(k))); } catch (e) { if (e.code !== 'ENOENT') console.warn('delete failed', k, e.message); } } };
 const keysOf = eps => (eps || []).flatMap(x => Object.values(x.videos || {}));
 
@@ -162,6 +139,7 @@ app.get('/api/play/:id/:ep', async (req, res) => {
     const { rows } = await pool.query('SELECT episodes FROM catalog_titles WHERE id=$1', [req.params.id]);
     const E = rows[0] && rows[0].episodes[ep - 1];
     if (!E) return res.status(404).json({ error: 'not found' });
+    pool.query('UPDATE catalog_titles SET views=views+1 WHERE id=$1', [req.params.id]).catch(() => {});
     const audio = {};
     for (const [lang, key] of Object.entries(E.videos)) {
       audio[lang] = mediaUrl(key);
@@ -189,11 +167,60 @@ app.get('/sub/:id/:ep/:file', async (req, res) => {
   } catch (e) { res.sendStatus(500); }
 });
 
+/* ---------- audience accounts ---------- */
+const hashPw = (pw, salt = crypto.randomBytes(16).toString('hex')) => salt + ':' + crypto.scryptSync(pw, salt, 64).toString('hex');
+const checkPw = (pw, stored) => { const [salt, h] = String(stored).split(':'); return !!(salt && h) && safeEq(crypto.scryptSync(pw, salt, 64).toString('hex'), h); };
+const userToken = id => { const exp = Date.now() + 30 * 864e5; return id + '.' + exp + '.' + hmac('u:' + id + '.' + exp); };
+async function getUser(req) {
+  const t = getCookie(req, 'zp_user').split('.');
+  if (t.length !== 3 || !/^\d+$/.test(t[0]) || !(+t[1] > Date.now()) || !safeEq(t[2], hmac('u:' + t[0] + '.' + t[1]))) return null;
+  const { rows } = await pool.query('SELECT id,email FROM users WHERE id=$1', [parseInt(t[0], 10)]);
+  return rows[0] || null;
+}
+const setUserCookie = (req, res, id) => res.cookie('zp_user', userToken(id), { httpOnly: true, sameSite: 'strict', secure: req.secure, maxAge: 30 * 864e5, path: '/' });
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+const signups = new Map();
+app.post('/api/signup', async (req, res) => {
+  try {
+    const email = str(req.body.email, 200).toLowerCase(), pw = String(req.body.password || '');
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Enter a valid email' });
+    if (pw.length < 8 || pw.length > 100) return res.status(400).json({ error: 'Password must be 8 to 100 characters' });
+    const sg = signups.get(req.ip) || { n: 0, t: Date.now() };
+    if (Date.now() - sg.t > 36e5) { sg.n = 0; sg.t = Date.now(); }
+    if (++sg.n > 10) return res.status(429).json({ error: 'Too many signups. Try later.' });
+    signups.set(req.ip, sg);
+    const { rows } = await pool.query('INSERT INTO users(email,pass) VALUES($1,$2) ON CONFLICT (email) DO NOTHING RETURNING id,email', [email, hashPw(pw)]);
+    if (!rows[0]) return res.status(409).json({ error: 'This email already has an account. Please login.' });
+    setUserCookie(req, res, rows[0].id);
+    res.json({ user: { email: rows[0].email } });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Signup failed' }); }
+});
+app.post('/api/login', async (req, res) => {
+  try {
+    const key = 'u:' + req.ip;
+    if (tooMany(key)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
+    const email = str(req.body.email, 200).toLowerCase();
+    const { rows } = await pool.query('SELECT id,email,pass FROM users WHERE email=$1', [email]);
+    if (!rows[0] || !checkPw(String(req.body.password || ''), rows[0].pass)) { noteFail(key); return res.status(401).json({ error: 'Wrong email or password' }); }
+    fails.delete(key);
+    setUserCookie(req, res, rows[0].id);
+    res.json({ user: { email: rows[0].email } });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Login failed' }); }
+});
+app.post('/api/logout', (req, res) => { res.clearCookie('zp_user', { path: '/' }); res.json({ ok: true }); });
+app.get('/api/me', async (req, res) => { try { const u = await getUser(req); res.set('Cache-Control', 'no-store').json({ user: u ? { email: u.email } : null }); } catch (e) { res.json({ user: null }); } });
+
 /* admin */
 /* pages: work from ./public, or from the repo root if the files were uploaded flat */
 const PUBLIC = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
 app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(PUBLIC, 'index.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC, 'admin.html')));
+/* PWA files (installable app) */
+const PWA = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'application/javascript', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon-maskable-512.png': 'image/png', '/apple-touch-icon.png': 'image/png' };
+for (const [url, type] of Object.entries(PWA)) {
+  app.get(url, (req, res) => res.type(type).set('Cache-Control', url === '/sw.js' ? 'no-cache' : 'public, max-age=86400')
+    .sendFile(path.join(PUBLIC, url.slice(1)), err => { if (err && !res.headersSent) res.sendStatus(404); }));
+}
 app.post('/admin/login', (req, res) => {
   if (tooMany(req.ip)) return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
   const ok = env.ADMIN_PASSWORD && crypto.timingSafeEqual(sha(req.body && req.body.password), sha(env.ADMIN_PASSWORD));
@@ -296,11 +323,26 @@ app.delete('/admin/api/titles/:id', needAdmin, async (req, res) => {
 });
 
 
+/* ---- admin: users ---- */
+app.get('/admin/api/users', needAdmin, async (req, res) => {
+  try {
+    const t = await pool.query("SELECT count(*)::int AS total, count(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS today, count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS week FROM users");
+    const r = await pool.query('SELECT id,email,created_at FROM users ORDER BY id DESC LIMIT 200');
+    res.json({ ...t.rows[0], users: r.rows });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Failed' }); }
+});
+app.delete('/admin/api/users/:id', needAdmin, async (req, res) => {
+  try { await pool.query('DELETE FROM users WHERE id=$1', [parseInt(req.params.id, 10) || 0]); res.json({ ok: true }); }
+  catch (e) { res.status(500).json({ error: 'Failed' }); }
+});
+
 (async () => {
   await pool.query(`CREATE TABLE IF NOT EXISTS catalog_titles(
     id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, year INT, lang TEXT[] DEFAULT '{}', genre TEXT[] DEFAULT '{}',
     quality TEXT, rating TEXT, runtime TEXT, season INT DEFAULT 1, hue1 INT, hue2 INT, description TEXT, poster TEXT, rights_note TEXT,
     episodes JSONB NOT NULL DEFAULT '[]', created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now())`);
+  await pool.query('ALTER TABLE catalog_titles ADD COLUMN IF NOT EXISTS views INT NOT NULL DEFAULT 0');
+  await pool.query(`CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY, email TEXT UNIQUE NOT NULL, pass TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now())`);
   const sweep = async () => { try { for (const f of await fsp.readdir(TMP_DIR)) { const p = path.join(TMP_DIR, f); if (Date.now() - (await fsp.stat(p)).mtimeMs > 864e5) await fsp.unlink(p); } } catch (e) {} };
   sweep(); setInterval(sweep, 6 * 3600e3).unref();
   app.listen(PORT, () => console.log('Every Stream listening on ' + PORT + '; database initialized.'));
