@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#0b0f14"><link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Every Stream"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Every Stream</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&family=Unbounded:wght@600;800&display=swap">
@@ -133,10 +133,48 @@ footer .links{display:flex;gap:16px;flex-wrap:wrap;font-weight:700}
 
 /* side drawer (slide bar) */
 .bar{flex-wrap:nowrap}
-.adm{margin-left:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;height:38px;padding:0 14px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.adm{background:var(--surface);border:1px solid var(--line);border-radius:10px;height:38px;padding:0 14px;display:grid;place-items:center;font-weight:800;font-size:14px}
 .adm[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .admframe{display:block;width:100%;height:calc(100dvh - 130px);min-height:480px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 body.isadmin .sbar{display:none}
+.hbanner{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/11;max-height:480px;background:var(--surface);margin:4px 0 16px}
+@media(min-width:760px){.hbanner{aspect-ratio:21/9}}
+.hslide{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none;background:linear-gradient(120deg,hsl(var(--h1) 70% 30%),hsl(var(--h2) 65% 10%))}
+.hslide.on{opacity:1;pointer-events:auto}
+.hpost{position:absolute;right:0;top:0;height:100%;width:60%;object-fit:cover;object-position:center top;-webkit-mask-image:linear-gradient(to right,transparent,#000 45%);mask-image:linear-gradient(to right,transparent,#000 45%)}
+.hshade{position:absolute;inset:0;background:linear-gradient(to top,rgb(0 0 0 / .88),transparent 65%),linear-gradient(to right,rgb(0 0 0 / .55),transparent 75%)}
+.htxt{position:absolute;left:18px;right:18px;bottom:34px;max-width:560px;color:#fff;display:flex;flex-direction:column;gap:8px}
+.htxt h1{font-family:var(--display);font-size:clamp(22px,5vw,40px);line-height:1.1;margin:0;letter-spacing:-.02em}
+.htxt p{margin:0;opacity:.9;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.htxt .meta,.htxt .pill{color:#fff;border-color:rgb(255 255 255 / .55)}
+.htxt .pill.q{color:var(--gold);border-color:var(--gold)}
+.hdots{position:absolute;bottom:12px;left:0;right:0;display:flex;gap:6px;justify-content:center;z-index:3}
+.hdots button{width:8px;height:8px;border-radius:99px;border:0;padding:0;background:rgb(255 255 255 / .45);transition:width .25s}
+.hdots button.on{width:24px;background:var(--accent)}
+.rowsec{margin:0 0 6px}
+.rowhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.rowhead a{color:var(--accent);font-weight:800;font-size:13px}
+.hrow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 14px;margin-inline:-2px;scrollbar-width:thin}
+.hrow .card{flex:0 0 118px;scroll-snap-align:start}
+@media(min-width:600px){.hrow .card{flex-basis:158px}}
+.t10{position:relative;flex:0 0 150px;padding-left:40px;scroll-snap-align:start}
+.t10 .card{flex:none;width:100%}
+.rank{position:absolute;left:0;bottom:34px;font:800 72px/1 var(--display);color:var(--bg);-webkit-text-stroke:2px var(--muted);letter-spacing:-.06em}
+.hov{display:none}
+@media(hover:hover){
+  .card .art{transition:transform .2s}
+  .card:hover .art{transform:scale(1.04)}
+  .card:hover .hov{display:flex;position:absolute;inset:auto 0 0;z-index:4;flex-direction:column;gap:4px;padding:26px 10px 10px;background:linear-gradient(transparent,rgb(0 0 0 / .92) 40%);font-size:11.5px;line-height:1.35}
+  .card:hover .hov b{color:var(--gold)}
+  .card:hover .hov span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .card:hover .ttl{display:none}
+}
+.acct{max-width:560px}
+.acct h1{font-family:var(--display);font-size:clamp(22px,5vw,30px);margin:0 0 6px;letter-spacing:-.02em}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.fcard label{display:block;font-weight:700;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.fcard input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.msg{font-weight:700;margin-top:10px}.msg.err{color:#ef4444}
 .admOnly[hidden]{display:none!important}
 body.isadmin{padding-bottom:20px}
 .scrim{position:fixed;inset:0;background:rgb(0 0 0 / .55);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -168,7 +206,9 @@ video::cue{background:rgb(0 0 0 / .72);color:#fff;font-family:var(--body);font-s
     <button class="icon-btn" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="logo" href="#home" aria-label="Every Stream home"><i></i><span>Every<b>Stream</b></span></a>
 
+    <span style="flex:1"></span>
     <a class="adm admOnly" href="#admin" data-nav="admin" hidden>Admin</a>
+    <a class="icon-btn" href="#account" data-nav="account" aria-label="Account" title="Account"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a>
     <button class="icon-btn" id="theme" aria-label="Switch theme" title="Switch theme">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     </button>
@@ -186,6 +226,8 @@ video::cue{background:rgb(0 0 0 / .72);color:#fff;font-family:var(--body);font-s
     <a href="#movies" data-nav="movies"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/></svg> Movies</a>
     <a href="#series" data-nav="series"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Web series</a>
     <a href="#anime" data-nav="anime"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6L12 15.6 7 18.4l1.1-5.6L4 8.9l5.6-.7z"/></svg> Anime</a>
+    <a href="#" id="installApp" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg> Install app</a>
+    <a href="#account" data-nav="account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> My account</a>
     <a class="admOnly" href="#admin" data-nav="admin" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> Admin</a>
     <a href="#mylist" data-nav="mylist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg> My list</a>
   </nav>
@@ -228,15 +270,16 @@ const getList = () => store.get('zp:list', []);
 const toggleList = id => { const l=getList(); const i=l.indexOf(id); i<0 ? l.push(id) : l.splice(i,1); store.set('zp:list', l); };
 const byId = id => CATALOG.find(c=>c.id===id);
 
-function poster(it){
+function poster(it,opt){ opt=opt||{};
   const tag = it.episodes ? it.runtime.split(' · ')[0] : 'MOVIE';
-  return `<a class="card" href="#title-${it.id}">
+  return `<a class="card" href="${opt.href||'#title-'+it.id}">
     <div class="art${it.poster?' has-img':''}" style="--h1:${it.hue[0]};--h2:${it.hue[1]}">${it.poster?`<img class="pimg" src="${esc(it.poster)}" alt="">`:''}
       <span class="tag l">${esc(it.quality)}</span><span class="tag r">${esc(tag)}</span>
       <div class="ttl">${esc(it.title)}</div>
+      <div class="hov"><b>${esc(it.genre.join(' · '))}</b><span>${esc(it.desc)}</span></div>
     </div>
     <div class="nm">${esc(it.title)}</div>
-    <div class="sub">${it.year} · ${esc(it.episodes?it.runtime.split(' · ')[1]:it.runtime)}</div>
+    <div class="sub">${opt.sub||(it.year+' · '+esc(it.episodes?it.runtime.split(' · ')[1]:it.runtime))}</div>
   </a>`;
 }
 function filtered(kind){
@@ -258,8 +301,53 @@ function langChips(){
   return `<div class="chips" role="group" aria-label="Language">${langs.map(l=>`<button class="chip" data-lang="${l}" aria-pressed="${state.lang===l}">${l}</button>`).join('')}</div>`;
 }
 
+/* ===== netflix-style home ===== */
+let heroTimer=null;
+function rowSec(title, cards, more){
+  if(!cards.length) return '';
+  return `<section class="rowsec"><div class="rowhead"><h2 class="sec">${esc(title)}</h2>${more?`<a href="${more}">See all</a>`:''}</div><div class="hrow">${cards.join('')}</div></section>`;
+}
+function heroBanner(items){
+  return `<section class="hbanner" aria-label="Featured">${items.map((f,i)=>`<article class="hslide${i===0?' on':''}" style="--h1:${f.hue[0]};--h2:${f.hue[1]}" aria-hidden="${i?'true':'false'}">
+    ${f.poster?`<img class="hpost" src="${esc(f.poster)}" alt="">`:''}<div class="hshade"></div>
+    <div class="htxt"><div class="meta"><span class="pill q">${esc(f.quality)}</span><span class="pill">${esc(f.rating)}</span><span>${f.year}</span><span>${esc(f.runtime)}</span></div>
+      <h1>${esc(f.title)}</h1><p>${esc(f.desc)}</p>
+      <div class="btns"><a class="btn pri" href="#play-${f.id}-1">&#9654; Play</a><a class="btn sec" href="#title-${f.id}">Details</a></div></div></article>`).join('')}
+    <div class="hdots">${items.map((_,i)=>`<button type="button" data-slide="${i}" aria-label="Slide ${i+1}" class="${i?'':'on'}"></button>`).join('')}</div></section>`;
+}
+function startHero(){
+  const slides=[...document.querySelectorAll('.hslide')]; if(slides.length<2) return;
+  const dots=[...document.querySelectorAll('.hdots button')], box=document.querySelector('.hbanner'); let i=0, x0=null;
+  const go=n=>{ i=(n+slides.length)%slides.length; slides.forEach((s,k)=>{ s.classList.toggle('on',k===i); s.setAttribute('aria-hidden',k!==i); }); dots.forEach((d,k)=>d.classList.toggle('on',k===i)); };
+  const start=()=>{ clearInterval(heroTimer); heroTimer=setInterval(()=>go(i+1),6000); };
+  dots.forEach((d,k)=>d.onclick=()=>{ go(k); start(); });
+  box.addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; clearInterval(heroTimer); },{passive:true});
+  box.addEventListener('touchend',e=>{ if(x0!=null){ const dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>40) go(i+(dx<0?1:-1)); x0=null; } start(); });
+  box.addEventListener('mouseenter',()=>clearInterval(heroTimer)); box.addEventListener('mouseleave',start); start();
+}
+function homeView(){
+  const all=CATALOG.slice();
+  const cw=[]; all.forEach(it=>{ const ep=store.get('zp:last:'+it.id,null); if(!ep) return; const pos=store.get('zp:pos:'+it.id+':'+ep,0); if(pos>5) cw.push({it,ep,pos}); });
+  const mine=getList().map(byId).filter(Boolean);
+  const top=all.filter(x=>x.views>0).sort((a,b)=>b.views-a.views).slice(0,10);
+  const gcount={}; all.forEach(x=>x.genre.forEach(g=>gcount[g]=(gcount[g]||0)+1));
+  const genres=Object.keys(gcount).sort((a,b)=>gcount[b]-gcount[a]).slice(0,6);
+  const t10=(it,i)=>`<div class="t10"><span class="rank">${i+1}</span>${poster(it)}</div>`;
+  app.innerHTML=`${heroBanner(all.slice(0,5))}${langChips()}
+    ${rowSec('Continue watching', cw.map(c=>poster(c.it,{href:'#play-'+c.it.id+'-'+c.ep, sub:(c.it.episodes?'EP '+c.ep+' · ':'')+'Resume '+fmt(c.pos)})))}
+    ${rowSec('My list', mine.map(x=>poster(x)), '#mylist')}
+    ${top.length?`<section class="rowsec"><div class="rowhead"><h2 class="sec">Top 10 on Every Stream</h2></div><div class="hrow">${top.map(t10).join('')}</div></section>`:''}
+    ${rowSec('New on Every Stream', all.slice(0,12).map(x=>poster(x)))}
+    ${rowSec('Movies', all.filter(x=>x.type==='movie').slice(0,12).map(x=>poster(x)), '#movies')}
+    ${rowSec('Web series', all.filter(x=>x.type==='series').slice(0,12).map(x=>poster(x)), '#series')}
+    ${rowSec('Anime', all.filter(x=>x.type==='anime').slice(0,12).map(x=>poster(x)), '#anime')}
+    ${genres.map(g=>rowSec(g, all.filter(x=>x.genre.includes(g)).slice(0,12).map(x=>poster(x)))).join('')}`;
+  startHero();
+}
+
 /* ===== views ===== */
 function listView(kind){
+  if(kind==='home' && CATALOG.length && !state.q && state.lang==='All' && state.page===1) return homeView();
   const items = filtered(kind);
   const maxPage = Math.max(1, Math.ceil(items.length/PAGE_SIZE)); if(state.page>maxPage) state.page=maxPage;
   const slice = items.slice((state.page-1)*PAGE_SIZE, state.page*PAGE_SIZE);
@@ -443,6 +531,13 @@ async function playView(id, ep){
   pl.onkeydown = null;
 }
 
+/* ===== install as app (PWA) ===== */
+let deferredInstall=null;
+if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstall=e; $('#installApp').hidden=false; });
+window.addEventListener('appinstalled',()=>{ deferredInstall=null; $('#installApp').hidden=true; });
+$('#installApp').addEventListener('click',async e=>{ e.preventDefault(); if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice.catch(()=>{}); deferredInstall=null; $('#installApp').hidden=true; });
+
 /* ===== drawer ===== */
 const drawer=$('#drawer'), scrim=$('#scrim'), menuBtn=$('#menu');
 function setDrawer(on){
@@ -455,8 +550,36 @@ $('#menuClose').onclick = scrim.onclick = () => setDrawer(false);
 drawer.addEventListener('click', e => { if(e.target.closest('a')) setDrawer(false); });
 document.addEventListener('keydown', e => { if(e.key==='Escape') setDrawer(false); });
 
+/* ===== audience account ===== */
+const me = {u:null, mode:'login'};
+async function loadMe(){ try{ me.u=(await (await fetch('api/me')).json()).user; }catch(e){ me.u=null; } }
+const jpost = async (url, body) => { const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||'Something went wrong'); return j; };
+async function accountView(){
+  app.innerHTML='<div class="acct"><div class="empty">Loading...</div></div>';
+  await loadMe();
+  if((location.hash||'').slice(1)!=='account') return;
+  if(me.u){
+    app.innerHTML=`<div class="acct"><h1>My account</h1><div class="fcard"><div class="meta"><b style="color:var(--fg)">${esc(me.u.email)}</b></div>
+      <p class="note" style="margin:8px 0 12px">You are logged in.</p><button class="btn sec" id="lo">Logout</button></div></div>`;
+    $('#lo').onclick = async () => { await jpost('api/logout'); me.u=null; accountView(); };
+    return;
+  }
+  const su = me.mode==='signup';
+  app.innerHTML=`<div class="acct"><h1>${su?'Create account':'Login'}</h1><p class="note">${su?'Sign up with your email to join Every Stream.':'Welcome back.'}</p>
+    <form class="fcard" id="af"><label for="em" style="margin-top:0">Email</label><input id="em" type="email" autocomplete="email" required>
+    <label for="pw">Password ${su?'(min 8 characters)':''}</label><input id="pw" type="password" autocomplete="${su?'new-password':'current-password'}" minlength="${su?8:1}" required>
+    <p><button class="btn pri" type="submit">${su?'Sign up':'Login'}</button></p><div class="msg err" id="am"></div>
+    <p class="note" style="margin:6px 0 0">${su?'Already have an account?':'New here?'} <a href="#" id="sw" style="color:var(--accent);font-weight:800">${su?'Login':'Create account'}</a></p></form></div>`;
+  $('#sw').onclick = e => { e.preventDefault(); me.mode=su?'login':'signup'; accountView(); };
+  $('#af').onsubmit = async e => { e.preventDefault();
+    try{ await jpost(su?'api/signup':'api/login',{email:$('#em').value,password:$('#pw').value}); accountView(); }
+    catch(er){ $('#am').textContent=er.message; } };
+}
+
 /* ===== router ===== */
 function route(){
+  clearInterval(heroTimer);
   document.body.classList.toggle('isadmin', (location.hash||'').slice(1)==='admin');
   const h = (location.hash||'#home').slice(1);
   document.querySelectorAll('[data-nav]').forEach(a=>{
@@ -467,6 +590,7 @@ function route(){
     const m = h.match(/^play-(.+)-(\d+)$/); m ? playView(m[1], +m[2]) : (location.hash='home');
   } else if(h.startsWith('title-')){ detailView(h.slice(6)); }
   else if(h==='movies'||h==='series'||h==='anime'||h==='mylist'){ listView(h); }
+  else if(h==='account'){ accountView(); }
   else if(h==='admin'){ app.innerHTML='<iframe class="admframe" src="/admin" title="Admin panel"></iframe>'; }
   else { listView('home'); }
   document.querySelectorAll('[data-save]').forEach(b=>{
