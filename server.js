@@ -47,7 +47,45 @@ function noteFail(ip) { const f = fails.get(ip); if (!f || Date.now() - f.t > 15
 /* ---------- helpers ---------- */
 const TYPES = ['movie', 'series', 'anime'];
 const QUALITIES = ['SD', 'HD', 'FHD', '4K'];
-const VIDEO_TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska' };
+
+const VIDEO_TYPES = {
+  // MP4 family
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+
+  // Web formats
+  webm: 'video/webm',
+  ogv: 'video/ogg',
+
+  // Apple formats
+  mov: 'video/quicktime',
+
+  // Matroska
+  mkv: 'video/x-matroska',
+
+  // Windows formats
+  avi: 'video/x-msvideo',
+  wmv: 'video/x-ms-wmv',
+
+  // Flash video
+  flv: 'video/x-flv',
+
+  // MPEG formats
+  mpg: 'video/mpeg',
+  mpeg: 'video/mpeg',
+
+  // Mobile video
+  '3gp': 'video/3gpp',
+
+  // Transport streams
+  ts: 'video/mp2t',
+  mts: 'video/mp2t',
+  m2ts: 'video/mp2t',
+
+  // DVD video
+  vob: 'video/dvd'
+};
+
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const list = (v, max = 10) => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 30)).filter(Boolean).slice(0, max);
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'title';
