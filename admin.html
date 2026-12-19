@@ -43,8 +43,11 @@ label{display:block;font-weight:700;font-size:13px;margin:12px 0 4px;color:var(-
 </div>
 
 <div id="panel" hidden>
-  <header><h1>Every Stream Admin</h1><a class="btn sm" href="/" target="_blank">Open site</a><button class="sm" id="logout">Logout</button></header>
+  <header><h1>Every Stream Admin</h1><a class="btn sm" href="/" target="_top">Open site</a><button class="sm" id="logout">Logout</button></header>
   <div id="listView">
+    <div class="card" id="usersBox"><div class="row" id="stats"></div>
+      <details style="margin-top:10px"><summary><b>Members list</b></summary><div id="ulist" style="margin-top:8px"></div></details></div>
+    <h2>Titles</h2>
     <p><button class="pri" id="addBtn">+ Add title</button></p>
     <div id="list"></div>
   </div>
@@ -75,7 +78,7 @@ label{display:block;font-weight:700;font-size:13px;margin:12px 0 4px;color:var(-
     </div>
 
     <h2 id="epHead">Video</h2>
-    <p class="muted">Supports multiple video formats for direct original-file upload. No automatic video conversion. Browser playback depends on the video format, codec and browser compatibility. Add one video per language if you have separate audio versions.</p>
+    <p class="muted">Browsers play <b>MP4 (H.264 video + AAC audio)</b> reliably. MKV / HEVC files often do not play in the browser, so convert them to MP4 first (HandBrake is free). Add one video per language if you have separate audio versions.</p>
     <div id="eps"></div>
     <p><button type="button" id="addEp" hidden>+ Add episode</button></p>
 
@@ -99,7 +102,7 @@ let titles = [], editing = null, epBlocks = [];
 /* ---------- login ---------- */
 async function boot() { try { const me = await api('/admin/api/me'); me.admin ? showPanel() : showLogin(); } catch (e) { showLogin(); } }
 function showLogin() { $('#login').hidden = false; $('#panel').hidden = true; }
-async function showPanel() { $('#login').hidden = true; $('#panel').hidden = false; await load(); }
+async function showPanel() { $('#login').hidden = true; $('#panel').hidden = false; await load(); loadUsers(); }
 $('#loginBtn').onclick = async () => { $('#loginErr').textContent = '';
   try { await api('/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#pw').value }) }); $('#pw').value = ''; showPanel(); }
   catch (e) { $('#loginErr').textContent = e.message; } };
@@ -113,10 +116,22 @@ function renderList() {
   if (!titles.length) box.append(h('p', { class: 'muted' }, 'No titles yet. Tap "+ Add title".'));
   titles.forEach(t => box.append(h('div', { class: 'card item' },
     t.poster_url ? h('img', { src: t.poster_url, alt: '' }) : h('div', { class: 'ph' }),
-    h('div', { class: 't' }, h('b', {}, t.title), h('span', { class: 'muted' }, t.type + ' · ' + t.year + ' · ' + t.episodes.length + (t.type === 'movie' ? ' video' : ' episodes'))),
+    h('div', { class: 't' }, h('b', {}, t.title), h('span', { class: 'muted' }, t.type + ' · ' + t.year + ' · ' + t.episodes.length + (t.type === 'movie' ? ' video' : ' episodes') + ' · ' + (t.views || 0) + ' views')),
     h('button', { class: 'sm', onclick: () => openForm(t) }, 'Edit'),
     h('button', { class: 'sm danger', onclick: async () => { if (!confirm('Delete "' + t.title + '" and its video files?')) return;
       await api('/admin/api/titles/' + encodeURIComponent(t.id), { method: 'DELETE' }); load(); } }, 'Delete'))));
+}
+
+/* ---------- members ---------- */
+async function loadUsers() {
+  let d; try { d = await api('/admin/api/users'); } catch (e) { return; }
+  const stat = (n, label) => h('div', { style: 'text-align:center' }, h('div', { style: 'font-size:30px;font-weight:800;color:var(--accent)' }, String(n)), h('div', { class: 'muted' }, label));
+  $('#stats').replaceChildren(stat(d.total, 'Total users'), stat(d.today, 'New today'), stat(d.week, 'New this week'));
+  const box = $('#ulist'); box.replaceChildren();
+  if (!d.users.length) box.append(h('p', { class: 'muted' }, 'No members yet.'));
+  d.users.forEach(u => box.append(h('div', { class: 'item', style: 'padding:8px 0;border-top:1px solid var(--line)' },
+    h('div', { class: 't' }, h('b', {}, u.email), h('span', { class: 'muted' }, 'Joined ' + new Date(u.created_at).toLocaleDateString())),
+    h('button', { class: 'sm danger', onclick: async () => { if (!confirm('Remove ' + u.email + '?')) return; await api('/admin/api/users/' + u.id, { method: 'DELETE' }); loadUsers(); } }, 'Remove'))));
 }
 
 /* ---------- form ---------- */
@@ -126,18 +141,12 @@ $('#type').onchange = () => { syncType(); if ($('#type').value === 'movie' && ep
 
 function langRow(kind, data, list) {
   const lang = h('input', { type: 'text', placeholder: kind === 'video' ? 'Language e.g. Hindi' : 'Language e.g. English', value: data.lang || '' });
-  const file = h('input', {
-    type: 'file',
-    accept: kind === 'video'
-      ? '.mp4,.m4v,.webm,.mov,.mkv,.avi,.flv,.wmv,.mpg,.mpeg,.3gp,.3g2,.mts,.m2ts,.ts,.vob,.asf,.f4v,.mxf,.dv,.ogv,.ogg'
-      : '.vtt,text/vtt',
-    hidden: ''
-  });
+  const file = h('input', { type: 'file', accept: kind === 'video' ? '.mp4,.m4v,.webm,.mov,.mkv,video/*' : '.vtt,text/vtt', hidden: '' });
   const fn = h('span', { class: 'fn' }, data.key ? 'Uploaded (keep)' : data.text ? 'Saved subtitle (keep)' : 'No file');
   const row = h('div', { class: 'sub' }, lang, h('button', { type: 'button', class: 'sm', onclick: () => file.click() }, kind === 'video' ? 'Choose video' : 'Choose .vtt'), fn,
     h('button', { type: 'button', class: 'sm danger', onclick: () => { row.remove(); const i = list.indexOf(r); if (i >= 0) list.splice(i, 1); } }, '✕'));
   file.onchange = () => { fn.textContent = file.files[0] ? file.files[0].name : 'No file';
-    if (kind === 'video' && file.files[0] && /\.(mkv|avi|flv|wmv|mpg|mpeg|3gp|3g2|mts|m2ts|ts|vob|asf|mxf|dv)$/i.test(file.files[0].name)) fn.textContent += '  (Browser playback may not be supported)'; };
+    if (kind === 'video' && file.files[0] && /\.mkv$/i.test(file.files[0].name)) fn.textContent += '  (MKV may not play in browsers)'; };
   row.append(file);
   const r = { row, lang, file, key: data.key, text: data.text }; list.push(r); return row;
 }
