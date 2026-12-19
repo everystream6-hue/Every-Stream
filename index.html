@@ -133,10 +133,26 @@ footer .links{display:flex;gap:16px;flex-wrap:wrap;font-weight:700}
 
 /* side drawer (slide bar) */
 .bar{flex-wrap:nowrap}
-.adm{margin-left:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;height:38px;padding:0 14px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.adm{background:var(--surface);border:1px solid var(--line);border-radius:10px;height:38px;padding:0 14px;display:grid;place-items:center;font-weight:800;font-size:14px}
 .adm[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .admframe{display:block;width:100%;height:calc(100dvh - 130px);min-height:480px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
 body.isadmin .sbar{display:none}
+.art .tag.p{left:7px;top:30px;background:var(--gold);color:#1a1200}
+.acct{max-width:560px}
+.acct h1{font-family:var(--display);font-size:clamp(22px,5vw,30px);margin:0 0 6px;letter-spacing:-.02em}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+.fcard h2{font-size:16px;margin:0 0 8px}
+.fcard label{display:block;font-weight:700;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.fcard input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+.plans{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));margin:10px 0}
+.plan{background:var(--surface2);border:2px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--fg)}
+.plan[aria-pressed="true"]{border-color:var(--accent)}
+.plan b{display:block;font-size:20px}.plan span{color:var(--muted);font-size:13px}
+.msg{font-weight:700;margin-top:10px}.msg.err{color:#ef4444}.msg.ok{color:#16a34a}
+.upibox{background:var(--surface2);border-radius:12px;padding:12px;margin:10px 0;word-break:break-all}
+.hist{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.paywall{max-width:520px;margin:30px auto;text-align:center}
+.paywall h1{font-family:var(--display);font-size:24px;margin:10px 0}
 .admOnly[hidden]{display:none!important}
 body.isadmin{padding-bottom:20px}
 .scrim{position:fixed;inset:0;background:rgb(0 0 0 / .55);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
@@ -168,7 +184,9 @@ video::cue{background:rgb(0 0 0 / .72);color:#fff;font-family:var(--body);font-s
     <button class="icon-btn" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="logo" href="#home" aria-label="Every Stream home"><i></i><span>Every<b>Stream</b></span></a>
 
+    <span style="flex:1"></span>
     <a class="adm admOnly" href="#admin" data-nav="admin" hidden>Admin</a>
+    <a class="icon-btn" href="#account" data-nav="account" aria-label="Account and premium" title="Account"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a>
     <button class="icon-btn" id="theme" aria-label="Switch theme" title="Switch theme">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     </button>
@@ -186,6 +204,8 @@ video::cue{background:rgb(0 0 0 / .72);color:#fff;font-family:var(--body);font-s
     <a href="#movies" data-nav="movies"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/></svg> Movies</a>
     <a href="#series" data-nav="series"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Web series</a>
     <a href="#anime" data-nav="anime"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6L12 15.6 7 18.4l1.1-5.6L4 8.9l5.6-.7z"/></svg> Anime</a>
+    <a href="#premium" data-nav="premium"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6L12 15.6 7 18.4l1.1-5.6L4 8.9l5.6-.7z"/></svg> Premium</a>
+    <a href="#account" data-nav="account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> My account</a>
     <a class="admOnly" href="#admin" data-nav="admin" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> Admin</a>
     <a href="#mylist" data-nav="mylist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg> My list</a>
   </nav>
@@ -232,7 +252,7 @@ function poster(it){
   const tag = it.episodes ? it.runtime.split(' · ')[0] : 'MOVIE';
   return `<a class="card" href="#title-${it.id}">
     <div class="art${it.poster?' has-img':''}" style="--h1:${it.hue[0]};--h2:${it.hue[1]}">${it.poster?`<img class="pimg" src="${esc(it.poster)}" alt="">`:''}
-      <span class="tag l">${esc(it.quality)}</span><span class="tag r">${esc(tag)}</span>
+      <span class="tag l">${esc(it.quality)}</span><span class="tag r">${esc(tag)}</span>${it.premium?'<span class="tag p">&#9733; PREMIUM</span>':''}
       <div class="ttl">${esc(it.title)}</div>
     </div>
     <div class="nm">${esc(it.title)}</div>
@@ -296,7 +316,7 @@ function detailView(id){
       <div class="art${it.poster?' has-img':''}" style="--h1:${it.hue[0]};--h2:${it.hue[1]}">${it.poster?`<img class="pimg" src="${esc(it.poster)}" alt="">`:''}<span class="tag l">${it.quality}</span><div class="ttl">${esc(it.title)}</div></div>
       <div class="info">
         <h1>${esc(it.title)}</h1>
-        <div class="meta"><span class="pill q">${it.quality}</span><span class="pill">${it.rating}</span><span>${it.year}</span><span>${it.runtime}</span></div>
+        <div class="meta"><span class="pill q">${it.quality}</span>${it.premium?'<span class="pill" style="border-color:var(--gold);color:var(--gold)">&#9733; PREMIUM</span>':''}<span class="pill">${it.rating}</span><span>${it.year}</span><span>${it.runtime}</span></div>
         <div class="meta">${it.genre.join(' · ')}</div>
         <div class="meta">Audio: ${it.lang.join(', ')}</div>
         <p style="margin:0;max-width:60ch">${esc(it.desc)}</p>
@@ -311,13 +331,19 @@ function detailView(id){
     </div>`;
 }
 
+function paywall(it, loggedIn){
+  app.innerHTML=`<a class="back" href="#title-${it.id}">&larr; ${esc(it.title)}</a>
+    <div class="paywall"><div style="font-size:42px">&#9733;</div><h1>Premium title</h1>
+    <p class="note">${loggedIn?'Your account does not have an active premium plan.':'Login and get a premium plan to watch this.'}</p>
+    <a class="btn pri" href="#${loggedIn?'premium':'account'}">${loggedIn?'Get premium':'Login / Sign up'}</a></div>`;
+}
 async function playView(id, ep){
   const it = byId(id); if(!it){ location.hash='home'; return; }
   const isS = !!it.episodes;
   const E = isS ? it.episodes[ep-1] : {t:it.title, src:it.src, len:it.runtime};
   if(!E){ location.hash='title-'+id; return; }
   app.innerHTML='<div class="empty">Loading video...</div>';
-  try{ const r=await fetch('api/play/'+encodeURIComponent(id)+'/'+ep); const info=await r.json(); if(!r.ok||!info.audio) throw 0;
+  try{ const r=await fetch('api/play/'+encodeURIComponent(id)+'/'+ep); const info=await r.json(); if(r.status===402){ paywall(it, info.loggedIn); return; } if(!r.ok||!info.audio) throw 0;
     E.audio=info.audio; E.subs=info.subs||{}; E.src=Object.values(info.audio)[0]; }
   catch(e){ app.innerHTML='<div class="empty">This video is not available right now.</div>'; return; }
   if(location.hash!=='#play-'+id+'-'+ep) return;
@@ -455,6 +481,60 @@ $('#menuClose').onclick = scrim.onclick = () => setDrawer(false);
 drawer.addEventListener('click', e => { if(e.target.closest('a')) setDrawer(false); });
 document.addEventListener('keydown', e => { if(e.key==='Escape') setDrawer(false); });
 
+/* ===== account + premium ===== */
+const me = {u:null, mode:'login'};
+async function loadMe(){ try{ me.u=(await (await fetch('api/me')).json()).user; }catch(e){ me.u=null; } }
+const jpost = async (url, body) => { const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+  const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||'Something went wrong'); return j; };
+const dfmt = d => new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+async function accountView(){
+  app.innerHTML='<div class="acct"><div class="empty">Loading...</div></div>';
+  await loadMe();
+  if(!['account','premium'].includes((location.hash||'').slice(1))) return;
+  if(!me.u){
+    const su = me.mode==='signup';
+    app.innerHTML=`<div class="acct"><h1>${su?'Create account':'Login'}</h1><p class="note">Account is needed to buy and use a premium plan.</p>
+      <form class="fcard" id="af"><label for="em" style="margin-top:0">Email</label><input id="em" type="email" autocomplete="email" required>
+      <label for="pw">Password ${su?'(min 8 characters)':''}</label><input id="pw" type="password" autocomplete="${su?'new-password':'current-password'}" minlength="${su?8:1}" required>
+      <p><button class="btn pri" type="submit">${su?'Sign up':'Login'}</button></p><div class="msg err" id="am"></div>
+      <p class="note" style="margin:6px 0 0">${su?'Already have an account?':'New here?'} <a href="#" id="sw" style="color:var(--accent);font-weight:800">${su?'Login':'Create account'}</a></p></form></div>`;
+    $('#sw').onclick = e => { e.preventDefault(); me.mode=su?'login':'signup'; accountView(); };
+    $('#af').onsubmit = async e => { e.preventDefault();
+      try{ await jpost(su?'api/signup':'api/login',{email:$('#em').value,password:$('#pw').value}); accountView(); }
+      catch(er){ $('#am').textContent=er.message; } };
+    return;
+  }
+  let cfg={plans:[],upi:''}, hist=[];
+  try{ cfg=await (await fetch('api/plans')).json(); }catch(e){}
+  try{ const r=await fetch('api/payments'); if(r.ok) hist=await r.json(); }catch(e){}
+  const prem=me.u.premium;
+  let sel=cfg.plans[0]&&cfg.plans[0].id;
+  const pay = () => { const pl=cfg.plans.find(x=>x.id===sel); if(!pl||!cfg.upi) return '<p class="note">Payments are not set up yet. Please check back soon.</p>';
+    const link='upi://pay?pa='+encodeURIComponent(cfg.upi)+'&pn='+encodeURIComponent(cfg.upiName)+'&am='+pl.price+'&cu=INR&tn='+encodeURIComponent('Every Stream premium');
+    return `<div class="upibox">1. Pay <b>&#8377;${pl.price}</b> to UPI ID<br><b id="upiid">${esc(cfg.upi)}</b> (${esc(cfg.upiName)})
+      <p style="margin:8px 0 0"><a class="btn sec" href="${esc(link)}">Open UPI app</a> <button class="btn sec" type="button" id="cp">Copy UPI ID</button></p></div>
+      <form id="pf"><label for="utr" style="margin-top:0">2. Enter the UTR / transaction ID shown in your UPI app after paying</label><input id="utr" required minlength="8" maxlength="30" placeholder="e.g. 412345678901" autocomplete="off">
+      <p><button class="btn pri" type="submit">I have paid</button></p><div class="msg" id="pm"></div></form>`; };
+  app.innerHTML=`<div class="acct"><h1>${prem?'You are Premium':'My account'}</h1>
+    <div class="fcard"><div class="meta"><b style="color:var(--fg)">${esc(me.u.email)}</b></div>
+      <p style="margin:8px 0">${prem?`<span class="pill" style="border-color:var(--gold);color:var(--gold)">&#9733; PREMIUM</span> active until <b>${dfmt(me.u.until)}</b>`:'Free account. Premium titles are locked.'}</p>
+      <button class="btn sec" id="lo">Logout</button></div>
+    <div class="fcard"><h2>${prem?'Extend premium':'Get premium'}</h2>
+      <div class="plans" id="pl">${cfg.plans.map(pl=>`<button type="button" class="plan" data-p="${pl.id}" aria-pressed="${pl.id===sel}"><b>&#8377;${pl.price}</b><span>${esc(pl.label)}</span></button>`).join('')}</div>
+      <div id="payarea">${pay()}</div></div>
+    ${hist.length?`<div class="fcard"><h2>My payments</h2>${hist.map(h=>`<div class="hist"><span>${esc(h.label)} &middot; &#8377;${h.amount}<br><span class="note" style="margin:0">UTR ${esc(h.utr)}</span></span><b>${h.status==='approved'?'Approved':h.status==='rejected'?'Rejected':'Waiting for approval'}</b></div>`).join('')}</div>`:''}</div>`;
+  $('#lo').onclick = async () => { await jpost('api/logout'); me.u=null; accountView(); };
+  const bind = () => {
+    if($('#cp')) $('#cp').onclick = async () => { try{ await navigator.clipboard.writeText(cfg.upi); $('#cp').textContent='Copied'; }catch(e){} };
+    if($('#pf')) $('#pf').onsubmit = async e => { e.preventDefault(); const m=$('#pm'); m.className='msg';
+      try{ await jpost('api/payments',{plan:sel,utr:$('#utr').value}); m.className='msg ok'; m.textContent='Request sent. Premium turns on after the admin checks your payment.'; setTimeout(accountView,1800); }
+      catch(er){ m.className='msg err'; m.textContent=er.message; } };
+  };
+  $('#pl').onclick = e => { const b=e.target.closest('[data-p]'); if(!b) return; sel=b.dataset.p;
+    document.querySelectorAll('.plan').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===sel)); $('#payarea').innerHTML=pay(); bind(); };
+  bind();
+}
+
 /* ===== router ===== */
 function route(){
   document.body.classList.toggle('isadmin', (location.hash||'').slice(1)==='admin');
@@ -467,6 +547,7 @@ function route(){
     const m = h.match(/^play-(.+)-(\d+)$/); m ? playView(m[1], +m[2]) : (location.hash='home');
   } else if(h.startsWith('title-')){ detailView(h.slice(6)); }
   else if(h==='movies'||h==='series'||h==='anime'||h==='mylist'){ listView(h); }
+  else if(h==='account'||h==='premium'){ accountView(); }
   else if(h==='admin'){ app.innerHTML='<iframe class="admframe" src="/admin" title="Admin panel"></iframe>'; }
   else { listView('home'); }
   document.querySelectorAll('[data-save]').forEach(b=>{
