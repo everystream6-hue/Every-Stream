@@ -133,7 +133,12 @@ footer .links{display:flex;gap:16px;flex-wrap:wrap;font-weight:700}
 
 /* side drawer (slide bar) */
 .bar{flex-wrap:nowrap}
-.bar .icon-btn:last-child{margin-left:auto}
+.adm{margin-left:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;height:38px;padding:0 14px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.adm[aria-current="page"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.admframe{display:block;width:100%;height:calc(100dvh - 130px);min-height:480px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+body.isadmin .sbar{display:none}
+.admOnly[hidden]{display:none!important}
+body.isadmin{padding-bottom:20px}
 .scrim{position:fixed;inset:0;background:rgb(0 0 0 / .55);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
 .scrim.on{opacity:1;pointer-events:auto}
 .drawer{position:fixed;top:0;bottom:0;left:0;width:min(280px,82vw);z-index:50;background:var(--surface);border-right:1px solid var(--line);
@@ -163,6 +168,7 @@ video::cue{background:rgb(0 0 0 / .72);color:#fff;font-family:var(--body);font-s
     <button class="icon-btn" id="menu" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="logo" href="#home" aria-label="Every Stream home"><i></i><span>Every<b>Stream</b></span></a>
 
+    <a class="adm admOnly" href="#admin" data-nav="admin" hidden>Admin</a>
     <button class="icon-btn" id="theme" aria-label="Switch theme" title="Switch theme">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
     </button>
@@ -180,6 +186,7 @@ video::cue{background:rgb(0 0 0 / .72);color:#fff;font-family:var(--body);font-s
     <a href="#movies" data-nav="movies"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/></svg> Movies</a>
     <a href="#series" data-nav="series"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg> Web series</a>
     <a href="#anime" data-nav="anime"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.4 5.2 5.6.7-4.1 3.9 1.1 5.6L12 15.6 7 18.4l1.1-5.6L4 8.9l5.6-.7z"/></svg> Anime</a>
+    <a class="admOnly" href="#admin" data-nav="admin" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> Admin</a>
     <a href="#mylist" data-nav="mylist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg> My list</a>
   </nav>
 </aside>
@@ -450,6 +457,7 @@ document.addEventListener('keydown', e => { if(e.key==='Escape') setDrawer(false
 
 /* ===== router ===== */
 function route(){
+  document.body.classList.toggle('isadmin', (location.hash||'').slice(1)==='admin');
   const h = (location.hash||'#home').slice(1);
   document.querySelectorAll('[data-nav]').forEach(a=>{
     const on = a.dataset.nav===h || (h.startsWith('title-')||h.startsWith('play-')) && false;
@@ -459,6 +467,7 @@ function route(){
     const m = h.match(/^play-(.+)-(\d+)$/); m ? playView(m[1], +m[2]) : (location.hash='home');
   } else if(h.startsWith('title-')){ detailView(h.slice(6)); }
   else if(h==='movies'||h==='series'||h==='anime'||h==='mylist'){ listView(h); }
+  else if(h==='admin'){ app.innerHTML='<iframe class="admframe" src="/admin" title="Admin panel"></iframe>'; }
   else { listView('home'); }
   document.querySelectorAll('[data-save]').forEach(b=>{
     const id=b.dataset.save, paint=()=>{ const on=getList().includes(id); b.textContent = on?'\u2713 In my list':'+ My list'; b.setAttribute('aria-pressed',on); };
@@ -482,6 +491,10 @@ $('#theme').addEventListener('click', () => {
   const dark = r.dataset.theme ? r.dataset.theme==='dark' : !matchMedia('(prefers-color-scheme: light)').matches;
   r.dataset.theme = dark ? 'light' : 'dark';
 });
+/* Admin button is visible only after the owner has logged in at /admin */
+async function checkAdmin(){ try{ const j=await (await fetch('admin/api/me')).json(); document.querySelectorAll('.admOnly').forEach(a=>a.hidden=!j.admin); }catch(e){} }
+document.addEventListener('load', e => { if(e.target.classList && e.target.classList.contains('admframe')) checkAdmin(); }, true);
+checkAdmin();
 (async()=>{ try{ const r=await fetch('api/titles'); if(r.ok) CATALOG=await r.json(); }catch(e){} route(); })();
 </script>
 
