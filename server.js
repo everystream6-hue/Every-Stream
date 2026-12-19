@@ -101,7 +101,7 @@ const publicItem = r => {
   const it = {
     id: r.id, title: r.title, type: r.type, year: r.year, lang: r.lang, genre: r.genre, quality: r.quality, rating: r.rating,
     runtime: runtimeOf({ type: r.type, runtime: r.runtime, season: r.season, episodes: r.episodes }),
-    hue: [hueOf(r.title), (hueOf(r.title) + 60) % 360], desc: r.description, views: r.views | 0,
+    hue: [hueOf(r.title), (hueOf(r.title) + 60) % 360], desc: r.description, views: r.views | 0, avg: r.avg == null ? null : Number(r.avg), rc: r.rc | 0,
     poster: r.has_poster ? '/poster/' + encodeURIComponent(r.id) + '?v=' + Math.floor(new Date(r.updated_at).getTime() / 1000) : null
   };
   if (r.type !== 'movie') it.episodes = r.episodes.map(x => ({ t: x.t, len: x.len }));
@@ -121,7 +121,7 @@ app.use(express.json({ limit: '4mb' }));
 /* public API */
 app.get('/api/titles', async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT ' + COLS + ' FROM catalog_titles ORDER BY year DESC, created_at DESC');
+    const { rows } = await pool.query('SELECT ' + COLS + ', (SELECT ROUND(AVG(stars)::numeric,1) FROM ratings WHERE title_id=catalog_titles.id) AS avg, (SELECT COUNT(*)::int FROM ratings WHERE title_id=catalog_titles.id) AS rc FROM catalog_titles ORDER BY year DESC, created_at DESC');
     res.set('Cache-Control', 'no-store').json(rows.map(publicItem));
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
@@ -209,6 +209,25 @@ app.post('/api/login', async (req, res) => {
 });
 app.post('/api/logout', (req, res) => { res.clearCookie('zp_user', { path: '/' }); res.json({ ok: true }); });
 app.get('/api/me', async (req, res) => { try { const u = await getUser(req); res.set('Cache-Control', 'no-store').json({ user: u ? { email: u.email } : null }); } catch (e) { res.json({ user: null }); } });
+
+/* ratings (1-5 stars, one per member per title) */
+app.get('/api/myrating/:id', async (req, res) => {
+  try { const u = await getUser(req); if (!u) return res.json({ stars: 0 });
+    const { rows } = await pool.query('SELECT stars FROM ratings WHERE user_id=$1 AND title_id=$2', [u.id, req.params.id]);
+    res.set('Cache-Control', 'no-store').json({ stars: rows[0] ? rows[0].stars : 0 });
+  } catch (e) { res.json({ stars: 0 }); }
+});
+app.post('/api/rate', async (req, res) => {
+  try {
+    const u = await getUser(req); if (!u) return res.status(401).json({ error: 'Please log in to rate.' });
+    const id = String((req.body && req.body.id) || ''), stars = parseInt(req.body && req.body.stars, 10);
+    if (!(stars >= 1 && stars <= 5)) return res.status(400).json({ error: 'Pick 1 to 5 stars.' });
+    const t = await pool.query('SELECT 1 FROM catalog_titles WHERE id=$1', [id]); if (!t.rows[0]) return res.status(404).json({ error: 'Not found' });
+    await pool.query('INSERT INTO ratings(user_id,title_id,stars) VALUES($1,$2,$3) ON CONFLICT (user_id,title_id) DO UPDATE SET stars=$3, updated_at=now()', [u.id, id, stars]);
+    const a = await pool.query('SELECT ROUND(AVG(stars)::numeric,1) AS avg, COUNT(*)::int AS rc FROM ratings WHERE title_id=$1', [id]);
+    res.json({ stars, avg: Number(a.rows[0].avg), rc: a.rows[0].rc });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save rating' }); }
+});
 
 /* admin */
 /* pages: work from ./public, or from the repo root if the files were uploaded flat */
@@ -317,6 +336,7 @@ app.put('/admin/api/titles/:id', needAdmin, async (req, res) => {
 app.delete('/admin/api/titles/:id', needAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query('DELETE FROM catalog_titles WHERE id=$1 RETURNING episodes', [req.params.id]);
+    pool.query('DELETE FROM ratings WHERE title_id=$1', [req.params.id]).catch(() => {});
     if (rows[0]) deleteKeys(keysOf(rows[0].episodes));
     res.json({ ok: true });
   } catch (e) { console.error(e); res.status(500).json({ error: 'Delete failed' }); }
@@ -343,6 +363,7 @@ app.delete('/admin/api/users/:id', needAdmin, async (req, res) => {
     episodes JSONB NOT NULL DEFAULT '[]', created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now())`);
   await pool.query('ALTER TABLE catalog_titles ADD COLUMN IF NOT EXISTS views INT NOT NULL DEFAULT 0');
   await pool.query(`CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY, email TEXT UNIQUE NOT NULL, pass TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now())`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS ratings(user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title_id TEXT NOT NULL, stars INT NOT NULL CHECK (stars BETWEEN 1 AND 5), updated_at TIMESTAMPTZ DEFAULT now(), PRIMARY KEY(user_id,title_id))`);
   const sweep = async () => { try { for (const f of await fsp.readdir(TMP_DIR)) { const p = path.join(TMP_DIR, f); if (Date.now() - (await fsp.stat(p)).mtimeMs > 864e5) await fsp.unlink(p); } } catch (e) {} };
   sweep(); setInterval(sweep, 6 * 3600e3).unref();
   app.listen(PORT, () => console.log('Every Stream listening on ' + PORT + '; database initialized.'));
