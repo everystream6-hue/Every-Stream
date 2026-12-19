@@ -47,7 +47,30 @@ function noteFail(ip) { const f = fails.get(ip); if (!f || Date.now() - f.t > 15
 /* ---------- helpers ---------- */
 const TYPES = ['movie', 'series', 'anime'];
 const QUALITIES = ['SD', 'HD', 'FHD', '4K'];
-const VIDEO_TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska' };
+const VIDEO_TYPES = Object.freeze({
+  mp4: 'video/mp4',
+  m4v: 'video/x-m4v',
+  webm: 'video/webm',
+  mov: 'video/quicktime',
+  mkv: 'video/x-matroska',
+  avi: 'video/x-msvideo',
+  flv: 'video/x-flv',
+  wmv: 'video/x-ms-wmv',
+  mpg: 'video/mpeg',
+  mpeg: 'video/mpeg',
+  '3gp': 'video/3gpp',
+  '3g2': 'video/3gpp2',
+  mts: 'video/mp2t',
+  m2ts: 'video/mp2t',
+  ts: 'video/mp2t',
+  vob: 'video/dvd',
+  asf: 'video/x-ms-asf',
+  f4v: 'video/mp4',
+  mxf: 'application/mxf',
+  dv: 'video/x-dv',
+  ogv: 'video/ogg',
+  ogg: 'video/ogg'
+});
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const list = (v, max = 10) => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 30)).filter(Boolean).slice(0, max);
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'title';
