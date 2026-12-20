@@ -305,6 +305,85 @@ header,.sbar{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-bac
 .nxcard .cnt{font:900 22px/1 var(--display);color:#ff4d5e;min-width:26px;text-align:center}
 .nxcard button{background:#fff;color:#000;border:0;border-radius:8px;padding:8px 12px;font-weight:800;font-size:13px}
 .nxcard button.x{background:none;color:#fff;padding:4px 8px;font-size:18px}
+
+/* ===== player template ===== */
+.player{border-radius:16px;box-shadow:0 20px 60px -20px rgb(0 0 0 / .8);user-select:none;-webkit-user-select:none}
+.player .ctl{padding:34px 14px 8px;background:linear-gradient(transparent,rgb(0 0 0 / .55) 40%,rgb(0 0 0 / .88));gap:0}
+.player .ctl .row{gap:2px;flex-wrap:nowrap}
+.player .time{font:700 12.5px/1 var(--display);color:#e8edf2;margin-left:6px;white-space:nowrap}
+.player .cb{border-radius:50%;width:40px;height:40px}
+.player .gearb{width:auto;border-radius:20px;padding:0 10px;gap:5px;grid-auto-flow:column}
+.player .gearb span{font-size:11px;font-weight:900;color:#fff}
+.seek{-webkit-appearance:none;appearance:none;background:transparent;height:24px;cursor:pointer;--p:0%}
+.seek::-webkit-slider-runnable-track{height:5px;border-radius:9px;background:linear-gradient(to right,var(--accent) var(--p),rgb(255 255 255 / .28) var(--p))}
+.seek::-moz-range-track{height:5px;border-radius:9px;background:rgb(255 255 255 / .28)}
+.seek::-moz-range-progress{height:5px;border-radius:9px;background:var(--accent)}
+.seek::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--accent);border:2px solid #fff;margin-top:-5px;box-shadow:0 0 8px rgb(0 0 0 / .6)}
+.seek::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--accent);border:2px solid #fff}
+.ptop{position:absolute;left:0;right:0;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 14px 30px;color:#fff;background:linear-gradient(rgb(0 0 0 / .75),transparent);transition:opacity .25s;pointer-events:none}
+.ptt{flex:1;min-width:0}.ptt b{display:block;font:800 15px/1.2 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ptt small{color:#c4cdd6;font-weight:600;font-size:12px}
+.qbadge{font:900 11px/1 var(--display);letter-spacing:.06em;color:#fff;border:1.5px solid rgb(255 255 255 / .7);border-radius:6px;padding:4px 7px}
+.qbadge.uhd{color:#ffd166;border-color:#ffd166;box-shadow:0 0 10px rgb(255 209 102 / .35)}
+.qbadge[hidden]{display:none}
+.pcenter{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;gap:clamp(22px,9vw,64px);pointer-events:none;transition:opacity .25s}
+.pcenter>*{pointer-events:auto}
+.pbig{width:68px;height:68px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;background:rgb(255 255 255 / .16);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 0 0 1px rgb(255 255 255 / .35) inset,0 10px 30px rgb(0 0 0 / .45);transition:transform .15s}
+.pbig:active{transform:scale(.92)}
+.cb.c10{position:relative;width:48px;height:48px;color:#fff;background:none}
+.cb.c10 i{position:absolute;inset:0;display:grid;place-items:center;font:900 10.5px/1 var(--display);font-style:normal;padding-top:3px}
+.player.idle .ptop,.player.idle .pcenter{opacity:0;pointer-events:none}
+.player.idle{cursor:none}
+.spin{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:4px solid rgb(255 255 255 / .25);border-top-color:var(--accent);animation:spinr .8s linear infinite;z-index:2;pointer-events:none}
+.spin[hidden]{display:none}
+@keyframes spinr{to{transform:rotate(360deg)}}
+.psback{position:fixed;inset:0;z-index:5;background:rgb(0 0 0 / .35)}.psback[hidden]{display:none}
+.pset{position:fixed;left:0;right:0;bottom:0;z-index:6;max-height:72vh;overflow:auto;background:rgb(12 16 22 / .94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:1px solid rgb(255 255 255 / .12);border-radius:20px 20px 0 0;padding:6px 16px 22px;color:#fff;animation:sheetUp .28s cubic-bezier(.2,.9,.3,1)}
+.pset[hidden]{display:none}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}}
+.pset .phd{display:flex;align-items:center;justify-content:space-between;padding:10px 0 4px;position:sticky;top:0;background:rgb(12 16 22 / .96)}
+.pset .phd b{font:800 16px var(--display)}.pset .phd button{background:none;border:0;color:#fff;font-size:26px;line-height:1}
+.pset h4{margin:14px 0 8px;font:800 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:#8d9aa8}
+.pset .chs{display:flex;flex-wrap:wrap;gap:8px}
+.pset .ch{background:rgb(255 255 255 / .09);border:1px solid rgb(255 255 255 / .14);color:#fff;border-radius:99px;padding:8px 14px;font-weight:800;font-size:13px;display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
+.pset .ch small{font-size:9.5px;font-weight:700;color:#aab4c0}
+.pset .ch[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}.pset .ch[aria-pressed="true"] small{color:#ffe0e0}
+.pset .pn{margin:8px 0 0;font-size:12px;color:#8d9aa8}.pset .pn b{color:#fff}
+@media(min-width:760px){.pset{position:absolute;left:auto;right:12px;bottom:64px;width:340px;max-height:calc(100% - 90px);border-radius:16px;border:1px solid rgb(255 255 255 / .14)}.psback{position:absolute}}
+.player:fullscreen .pset{max-height:80vh}
+@media(prefers-reduced-motion:reduce){.pset,.spin{animation:none}}
+
+/* ===== bigger home hero ===== */
+body{overflow-x:clip}
+.hbanner{border:0;border-radius:0 0 30px 30px;aspect-ratio:3/4;max-height:80vh;width:100vw;margin:-6px calc(50% - 50vw) 18px;background:var(--bg)}
+.hpost{inset:0;right:auto;width:100%;height:100%;object-position:center top;-webkit-mask-image:none;mask-image:none;transform-origin:50% 25%}
+.hslide.on .hpost{animation:kb 9s ease-out forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.08)}}
+.hshade{background:linear-gradient(to top,var(--bg) 1%,rgb(0 0 0 / .62) 34%,transparent 62%),linear-gradient(to bottom,rgb(0 0 0 / .6),transparent 24%)}
+.htxt{left:18px;right:18px;bottom:44px;max-width:640px;gap:9px}
+.htxt h1{font-size:clamp(30px,9vw,54px);text-shadow:0 4px 26px rgb(0 0 0 / .65)}
+.htxt .hg{font-weight:800;letter-spacing:.05em;color:#e5e9ee;font-size:12.5px}
+.htxt p{opacity:.85;-webkit-line-clamp:2}
+.htxt .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.htxt .btn.pri{padding:13px 28px;font-size:16px;box-shadow:0 8px 26px rgb(239 68 68 / .4)}
+.htxt .btn.sec{background:rgb(255 255 255 / .18);color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.hcats{position:absolute;top:12px;left:12px;right:12px;z-index:4;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.hcats::-webkit-scrollbar{display:none}
+.hcats a{flex:none;color:#fff;font-weight:800;font-size:13px;padding:8px 16px;border-radius:99px;background:rgb(0 0 0 / .38);border:1px solid rgb(255 255 255 / .3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+@media(min-width:760px){
+  .hbanner{width:auto;margin:6px 0 20px;aspect-ratio:21/8;max-height:580px;border-radius:26px;border:1px solid var(--line)}
+  .hpost{left:auto;right:0;width:64%;-webkit-mask-image:linear-gradient(to right,transparent,#000 42%);mask-image:linear-gradient(to right,transparent,#000 42%)}
+  .hshade{background:linear-gradient(to top,rgb(0 0 0 / .7),transparent 55%),linear-gradient(to right,rgb(0 0 0 / .65),transparent 70%)}
+}
+@media(prefers-reduced-motion:reduce){.hslide.on .hpost{animation:none}}
+/* contact page */
+.contact{max-width:560px;margin:10px auto 30px}
+.contact h1{font:900 clamp(26px,6vw,36px)/1.1 var(--display);margin:6px 0 8px;letter-spacing:-.02em}
+.contact .cn{color:var(--muted);margin:0 0 18px;line-height:1.6}
+.cbtns{display:grid;gap:10px;margin-bottom:18px}
+.cbtns a{display:flex;align-items:center;gap:12px;padding:15px 18px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-weight:800}
+.cbtns a small{display:block;color:var(--muted);font-weight:600;font-size:12.5px}
+.cbtns a i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface2);font-style:normal;font-weight:900;color:var(--accent)}
+.cbox{border:1px dashed var(--line);border-radius:16px;padding:14px 16px;color:var(--muted);font-size:14px;line-height:1.6}
 /* open / transition animations */
 #app>*{animation:viewIn .45s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes viewIn{from{opacity:0;transform:translateY(14px)}}
@@ -398,6 +477,7 @@ header,.sbar{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-bac
     <a href="#account" data-nav="account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg> My account</a>
     <a class="admOnly" href="#admin" data-nav="admin" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg> Admin</a>
     <a href="#mylist" data-nav="mylist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg> My list</a>
+    <a href="#contact" data-nav="contact"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg> Contact</a>
     <a href="#" id="surprise"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="8.5" cy="15.5" r="1"/></svg> Surprise me</a>
     <a href="#" id="bgBtn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.5-1.9-.3-1 .4-2.1 1.5-2.1H17a4 4 0 0 0 4-4c0-5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg> Background: <b id="bgName" style="margin-left:4px">Aurora</b></a>
   </nav>
@@ -480,11 +560,12 @@ function rowSec(title, cards, more){
   return `<section class="rowsec"><div class="rowhead"><h2 class="sec">${esc(title)}</h2>${more?`<a href="${more}">See all</a>`:''}</div><div class="hrow">${cards.join('')}</div></section>`;
 }
 function heroBanner(items){
-  return `<section class="hbanner" aria-label="Featured">${items.map((f,i)=>`<article class="hslide${i===0?' on':''}" style="--h1:${f.hue[0]};--h2:${f.hue[1]}" aria-hidden="${i?'true':'false'}">
+  const cats=[['#movies','Movies'],['#series','Series'],['#anime','Anime'],['#mylist','My list']];
+  return `<section class="hbanner" aria-label="Featured"><div class="hcats">${cats.map(c=>`<a href="${c[0]}">${c[1]}</a>`).join('')}</div>${items.map((f,i)=>`<article class="hslide${i===0?' on':''}" style="--h1:${f.hue[0]};--h2:${f.hue[1]}" aria-hidden="${i?'true':'false'}">
     ${f.poster?`<img class="hpost" src="${esc(f.poster)}" alt="">`:''}<div class="hshade"></div>
-    <div class="htxt"><div class="meta"><span class="pill q">${esc(f.quality)}</span><span class="pill">${esc(f.rating)}</span><span>${f.year}</span><span>${esc(f.runtime)}</span></div>
-      <h1>${esc(f.title)}</h1><p>${esc(f.desc)}</p>
-      <div class="btns"><a class="btn pri" href="#play-${f.id}-1">&#9654; Play</a><a class="btn sec" href="#title-${f.id}">Details</a></div></div></article>`).join('')}
+    <div class="htxt"><div class="meta"><span class="pill q">${esc(f.quality)}</span><span class="pill">${esc(f.rating)}</span>${f.rc?`<span class="st">\u2605 ${f.avg.toFixed(1)}</span>`:''}<span>${f.year}</span><span>${esc(f.runtime)}</span></div>
+      <h1>${esc(f.title)}</h1><div class="hg">${esc(f.genre.slice(0,3).join(' \u2022 '))}</div><p>${esc(f.desc)}</p>
+      <div class="btns"><a class="btn pri" href="#play-${f.id}-1">&#9654; Play</a><button type="button" class="btn sec" data-save="${f.id}"></button><a class="btn sec" href="#title-${f.id}">Info</a></div></div></article>`).join('')}
     <div class="hdots">${items.map((_,i)=>`<button type="button" data-slide="${i}" aria-label="Slide ${i+1}" class="${i?'':'on'}"></button>`).join('')}</div></section>`;
 }
 function startHero(){
@@ -592,7 +673,7 @@ async function initRate(it){
     const n=+b.dataset.star;
     try{ const r=await fetch('api/rate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:it.id,stars:n})});
       if(r.status===401){ if(confirm('Please log in or create a free account to rate. Open the account page now?')) location.hash='account'; return; }
-      const j=await r.json(); if(!r.ok) throw new Error(j.error||'Failed');
+      let j={}; try{ j=await r.json(); }catch(x){ throw new Error('Ratings are not available yet (server needs the latest update)'); } if(!r.ok) throw new Error(j.error||'Failed');
       mine=j.stars; it.avg=j.avg; it.rc=j.rc; paintRate(it,mine);
     }catch(e){ const m=$('#rmsg'); if(m) m.textContent=e.message||'Could not save'; }
   });
@@ -605,59 +686,73 @@ async function playView(id, ep){
   if(!E){ location.hash='title-'+id; return; }
   app.innerHTML='<div class="empty">Loading video...</div>';
   try{ const r=await fetch('api/play/'+encodeURIComponent(id)+'/'+ep); const info=await r.json(); if(!r.ok||!info.audio) throw 0;
-    E.audio=info.audio; E.subs=info.subs||{}; E.src=Object.values(info.audio)[0]; }
+    E.audio=info.audio; E.subs=info.subs||{}; const f0=Object.values(info.audio)[0]; E.src = typeof f0==='string' ? f0 : Object.values(f0||{})[0]; }
   catch(e){ app.innerHTML='<div class="empty">This video is not available right now.</div>'; return; }
   if(location.hash!=='#play-'+id+'-'+ep) return;
-  const sources = E.sources || {'Original':E.src};
-  const qualities = Object.keys(sources);
   const key = 'zp:pos:'+id+':'+ep;
   const langs = E.audio ? Object.keys(E.audio) : it.lang;
   const savedLang = store.get('zp:lang', null);
   let curLang = langs.includes(savedLang) ? savedLang : langs[0];
-  const subLangs = E.subs ? Object.keys(E.subs) : it.lang;
+  const subLangs = E.subs ? Object.keys(E.subs) : [];
   const savedSub = store.get('zp:sub', '');
   let curSub = subLangs.includes(savedSub) ? savedSub : '';
   const demoVtt = n => { let t='WEBVTT\n\n'; const f=x=>{const m=Math.floor(x/60),s=x%60;return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.000'};
     for(let i=0;i<600;i+=5) t+=f(i)+' --> '+f(i+5)+'\nSample subtitle ('+n+') '+f(i).slice(0,5)+'\n\n';
     return URL.createObjectURL(new Blob([t],{type:'text/vtt'})); };
-  const srcFor = (l,q) => { const a = E.audio && E.audio[l];
-    if(a && typeof a==='object') return a[q] || Object.values(a)[0];
-    if(typeof a==='string') return a;
-    return sources[q]; };
+  /* ---- qualities: every quality uploaded for a language is listed, highest first ---- */
+  const QORDER = ['240p','360p','480p','720p','1080p','1440p','2K','4K','8K'];
+  const qmap = l => { const a = E.audio && E.audio[l]; if(a && typeof a==='object') return a; if(typeof a==='string') return {Original:a}; return {Original:E.src}; };
+  const qlist = l => { const ks=Object.keys(qmap(l)); const ord=ks.filter(k=>QORDER.includes(k)).sort((x,y)=>QORDER.indexOf(y)-QORDER.indexOf(x)); return ks.includes('Original') ? [...ord,'Original'] : ord; };
+  let qSel = store.get('zp:q','Auto');
+  const qPick = l => { const ls=qlist(l); if(qSel!=='Auto' && ls.includes(qSel)) return qSel; return ls.find(q=>QORDER.indexOf(q)<=QORDER.indexOf('1080p')) || ls[ls.length-1]; };
+  let curQ = qPick(curLang);
+  const srcNow = () => qmap(curLang)[curQ] || Object.values(qmap(curLang))[0];
   const hasNext = isS && ep < it.episodes.length;
   const autoNext = store.get('zp:autonext', true);
   const autoSkip = store.get('zp:autoskip', false);
   const introEnd = it.introEnd || 6;
   store.set('zp:last:'+id, ep);
+  const I = {
+    play:'<path d="M8 5v14l11-7z"/>', pause:'<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>',
+    gear:'<path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.2 4.5-.1-2 1.9-1.5-2-3.4-2.3.8a8 8 0 0 0-1.7-1l-.4-2.4h-4l-.4 2.4a8 8 0 0 0-1.7 1l-2.3-.8-2 3.4L4 11l-.1 2L2 14.5l2 3.4 2.3-.8c.5.4 1.1.7 1.7 1l.4 2.4h4l.4-2.4c.6-.3 1.2-.6 1.7-1l2.3.8 2-3.4z"/>',
+    vol:'<path d="M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/>', mute:'<path d="M3 9v6h4l5 4V5L7 9zm13 .6L17.4 8 19.5 10 21.6 8 23 9.6 20.9 11.7 23 13.8 21.4 15.2 19.5 13.1 17.4 15.2 16 13.8 18.1 11.7z"/>',
+    fs:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4"/>',
+    next:'<path d="M6 5l9 7-9 7zM17 5h2v14h-2z"/>',
+    back10:'<path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/>', fwd10:'<path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/>'
+  };
+  const svg = (p,s=22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor">${p}</svg>`;
 
   app.innerHTML = `
     <a class="back" href="#title-${id}">&larr; ${esc(it.title)}</a>
     <div class="player" id="pl">
-      <video id="v" preload="metadata" playsinline src="${esc(srcFor(curLang, qualities[0]))}"></video>
-      <button class="bigplay" id="big" aria-label="Play"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+      <video id="v" preload="metadata" playsinline src="${esc(srcNow())}"></video>
+      <div class="ptop"><div class="ptt"><b>${esc(it.title)}</b><small>${isS?'EP '+String(ep).padStart(2,'0')+' &middot; '+esc(E.t):esc(it.year)}</small></div><span class="qbadge" id="qb"></span></div>
+      <div class="spin" id="spin" hidden></div>
+      <div class="pcenter" id="pc">
+        <button class="cb c10" id="b10" aria-label="Back 10 seconds">${svg(I.back10,34)}<i>10</i></button>
+        <button class="pbig" id="big" aria-label="Play or pause"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor" id="bigI">${I.play}</svg></button>
+        <button class="cb c10" id="f10" aria-label="Forward 10 seconds">${svg(I.fwd10,34)}<i>10</i></button>
+      </div>
       <button class="skip" id="skip" hidden>Skip intro &raquo;</button>
       ${hasNext?`<div class="nxcard" id="nx" hidden><div><small>UP NEXT</small><b>${esc(it.episodes[ep].t)}</b></div><span class="cnt" id="nxN">8</span><button id="nxGo" type="button">Play now</button><button class="x" id="nxX" type="button" aria-label="Cancel">&times;</button></div>`:''}
       <div class="resume" id="res" hidden><span id="resTxt"></span><button id="fromStart">From start</button><button class="go" id="doResume">Resume</button></div>
       <div class="ctl" id="ctl">
         <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
         <div class="row">
-          <button class="cb" id="pp" aria-label="Play or pause"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path id="ppPath" d="M8 5v14l11-7z"/></svg></button>
-          <button class="cb" id="b10" aria-label="Back 10 seconds">-10</button>
-          <button class="cb" id="f10" aria-label="Forward 10 seconds">+10</button>
-          <button class="cb" id="mute" aria-label="Mute"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 4V5L7 9zm13.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
+          <button class="cb" id="pp" aria-label="Play or pause"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" id="ppI">${I.play}</svg></button>
+          <button class="cb" id="mute" aria-label="Mute">${svg(I.vol,20)}</button>
           <span class="time" id="time">0:00 / 0:00</span>
-          <select id="spd" aria-label="Speed"><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
-          <select id="lang" aria-label="Language" title="Language">${langs.map(l=>`<option ${l===curLang?'selected':''}>${esc(l)}</option>`).join('')}</select>
-          ${subLangs.length?`<select id="cc" aria-label="Subtitles" title="Subtitles"><option value="">Subs: Off</option>${subLangs.map(l=>`<option ${l===curSub?'selected':''}>${esc(l)}</option>`).join('')}</select>`:''}
-          <select id="qual" aria-label="Quality">${qualities.map(q=>`<option>${q}</option>`).join('')}</select>
-          ${hasNext?`<button class="cb" id="next" style="padding:0 8px">Next</button>`:''}
-          <button class="cb" id="fit" aria-label="Screen fit" title="Screen fit" style="padding:0 8px">Fit</button>
-          <button class="cb" id="fs" title="Full screen" aria-label="Fullscreen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+          <span style="flex:1"></span>
+          ${hasNext?`<button class="cb" id="next" aria-label="Next episode">${svg(I.next,20)}</button>`:''}
+          <button class="cb gearb" id="gear" aria-label="Settings" aria-expanded="false">${svg(I.gear,21)}<span id="gearQ"></span></button>
+          <button class="cb" id="fs" title="Full screen" aria-label="Fullscreen">${svg(I.fs,20)}</button>
         </div>
       </div>
+      <div class="psback" id="psb" hidden></div>
+      <div class="pset" id="pset" role="dialog" aria-label="Player settings" hidden></div>
     </div>
-    <h1 style="font-family:var(--display);font-size:clamp(20px,4vw,28px);margin:16px 0 4px;letter-spacing:-.02em">${esc(it.title)}${isS?` <span style="color:var(--accent)">${esc(it.runtime.split(' · ')[0])} · EP${String(ep).padStart(2,'0')}</span>`:''}</h1>
-    <div class="meta">${isS?esc(E.t)+' · ':''}${it.lang.join(', ')} · ${it.quality}</div>
+    <h1 style="font-family:var(--display);font-size:clamp(20px,4vw,28px);margin:16px 0 4px;letter-spacing:-.02em">${esc(it.title)}${isS?` <span style="color:var(--accent)">${esc(it.runtime.split(' \u00b7 ')[0])} \u00b7 EP${String(ep).padStart(2,'0')}</span>`:''}</h1>
+    <div class="meta">${isS?esc(E.t)+' \u00b7 ':''}${it.lang.join(', ')} \u00b7 ${it.quality}</div>
     <div class="opts">
       <button class="btn sec" data-save="${id}"></button>
       ${isS?`<label><input type="checkbox" id="an" ${autoNext?'checked':''}>Auto next episode</label>`:''}
@@ -666,19 +761,27 @@ async function playView(id, ep){
     ${isS?`<h2 class="sec">Episodes</h2><div class="eps">${it.episodes.map((e,i)=>`<a class="ep" ${i+1===ep?'aria-current="true"':''} href="#play-${id}-${i+1}">
       <span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${esc(e.t)}</span><span class="d">${e.len}</span></a>`).join('')}</div>`:''}`;
 
-  const pl=$('#pl'), v=$('#v'), seek=$('#seek'), ppPath=$('#ppPath');
-  const PLAY='M8 5v14l11-7z', PAUSE='M6 5h4v14H6zm8 0h4v14h-4z';
-  let idleT, saveT=0;
+  const pl=$('#pl'), v=$('#v'), seek=$('#seek');
+  let idleT, saveT=0, lastT=0, wasPlaying=false, rate=store.get('zp:rate',1), nxOff=false, setOpen=false;
   const toggle = () => v.paused ? v.play().catch(()=>{}) : v.pause();
-  const wake = () => { pl.classList.remove('idle'); clearTimeout(idleT); if(!v.paused) idleT=setTimeout(()=>pl.classList.add('idle'),2800); };
-  const sync = () => { $('#time').textContent = fmt(v.currentTime)+' / '+fmt(v.duration);
-    if(v.duration) seek.value = v.currentTime/v.duration*1000; };
+  const wake = () => { if(!v.isConnected) return; pl.classList.remove('idle'); clearTimeout(idleT); if(!v.paused && !setOpen) idleT=setTimeout(()=>pl.classList.add('idle'),3000); };
+  const sync = () => { if(!v.isConnected) return; $('#time').textContent = fmt(v.currentTime)+' / '+fmt(v.duration);
+    if(v.duration){ seek.value = v.currentTime/v.duration*1000; seek.style.setProperty('--p', (v.currentTime/v.duration*100).toFixed(2)+'%'); } };
+  const paintQ = () => { const t = curQ==='Original' ? '' : curQ, b=$('#qb'); b.textContent=t; b.hidden=!t; b.className='qbadge'+(/^(4K|8K|2K)$/.test(curQ)?' uhd':''); $('#gearQ').textContent=t; };
+  paintQ();
+  const setIcon = p => { if(!v.isConnected) return; $('#ppI').innerHTML=p; $('#bigI').innerHTML=p; };
 
-  $('#big').onclick = toggle; v.onclick = toggle; $('#pp').onclick = toggle;
-  v.onplay = () => { ppPath.setAttribute('d',PAUSE); $('#big').hidden=true; wake(); };
-  v.onpause = () => { ppPath.setAttribute('d',PLAY); $('#big').hidden=false; wake(); };
+  $('#big').onclick = toggle; $('#pp').onclick = toggle;
+  let lastTap=0, tapT;
+  v.onclick = e => { const now=Date.now(), r=v.getBoundingClientRect(), x=(e.clientX-r.left)/r.width;
+    if(now-lastTap<300 && (x<.33||x>.67)){ clearTimeout(tapT); v.currentTime = Math.max(0, Math.min(v.duration||1e9, v.currentTime+(x<.33?-10:10))); wake(); lastTap=0; return; }
+    lastTap=now; tapT=setTimeout(()=>{ if(pl.classList.contains('idle')) wake(); else toggle(); },260); };
+  v.onplay = () => { setIcon(I.pause); wake(); };
+  v.onpause = () => { setIcon(I.play); wake(); };
+  v.onwaiting = () => { if(v.isConnected) $('#spin').hidden=false; }; v.onplaying = v.oncanplay = () => { if(v.isConnected) $('#spin').hidden=true; };
   v.onloadedmetadata = () => {
-    sync();
+    if(!v.isConnected) return;
+    sync(); v.playbackRate = rate;
     const saved = store.get(key,0);
     if(saved>5 && saved < v.duration-5){
       $('#resTxt').textContent = 'Resume from '+fmt(saved)+'?';
@@ -687,35 +790,64 @@ async function playView(id, ep){
       $('#fromStart').onclick = () => { v.currentTime=0; $('#res').hidden=true; v.play().catch(()=>{}); };
     }
   };
-  let nxOff=false;
   v.ontimeupdate = () => {
+    if(!v.isConnected) return;
     sync();
-    const t=v.currentTime, inIntro = t>0.5 && t<introEnd;
+    const t=v.currentTime; if(v.readyState>0) lastT=t; wasPlaying=!v.paused; const inIntro = t>0.5 && t<introEnd;
     if(inIntro && $('#as').checked){ v.currentTime=introEnd; }
     $('#skip').hidden = !inIntro;
     if(hasNext){ const rem=v.duration?Math.ceil(v.duration-t):99, on=$('#an')&&$('#an').checked&&!nxOff&&rem<=8&&rem>0; $('#nx').hidden=!on; if(on) $('#nxN').textContent=rem; if(rem>12) nxOff=false; }
     if(Date.now()-saveT>2000){ saveT=Date.now(); store.set(key, t); }
   };
-  v.onended = () => {
-    store.set(key,0);
-    if(hasNext && $('#an').checked) location.hash = 'play-'+id+'-'+(ep+1);
-  };
+  v.onended = () => { store.set(key,0); if(hasNext && $('#an').checked) location.hash = 'play-'+id+'-'+(ep+1); };
   seek.oninput = () => { if(v.duration) v.currentTime = seek.value/1000*v.duration; };
-  $('#b10').onclick = () => v.currentTime = Math.max(0,v.currentTime-10);
-  $('#f10').onclick = () => v.currentTime = Math.min(v.duration||0,v.currentTime+10);
-  $('#mute').onclick = () => { v.muted=!v.muted; $('#mute').style.opacity = v.muted?.5:1; };
-  $('#spd').onchange = e => v.playbackRate = +e.target.value;
-  const swap = () => { const t=v.currentTime, was=!v.paused; v.src=srcFor($('#lang').value, $('#qual').value);
-    v.onloadedmetadata = () => { v.currentTime=t; v.playbackRate=+$('#spd').value; if(was) v.play().catch(()=>{}); }; };
+  $('#b10').onclick = () => { v.currentTime = Math.max(0,v.currentTime-10); wake(); };
+  $('#f10').onclick = () => { v.currentTime = Math.min(v.duration||0,v.currentTime+10); wake(); };
+  $('#mute').onclick = () => { v.muted=!v.muted; $('#mute').innerHTML = svg(v.muted?I.mute:I.vol,20); };
+
+  /* switch language / quality without losing the position */
+  const swap = () => { const t=v.readyState>0 ? v.currentTime : lastT, was=!v.paused || wasPlaying; v.src=srcNow(); paintQ();
+    v.onloadedmetadata = () => { v.currentTime=t; v.playbackRate=rate; if(was) v.play().catch(()=>{}); }; };
+  v.onerror = () => { if(!v.isConnected) return; const ls=qlist(curLang), i=ls.indexOf(curQ);
+    if(i>=0 && i<ls.length-1){ const bad=curQ; curQ=ls[i+1]; toast(bad+' cannot play on this device. Switched to '+curQ); swap(); renderSet(); }
+    else toast('This video could not be played on this device'); };
   const setSub = n => { v.querySelectorAll('track').forEach(t=>t.remove());
     v.textTracks && [...v.textTracks].forEach(t=>t.mode='disabled');
     if(!n) return;
     const tr = document.createElement('track'); tr.kind='subtitles'; tr.label=n; tr.default=true;
     tr.src = (E.subs && E.subs[n]) || demoVtt(n); v.appendChild(tr); tr.track.mode='showing'; };
-  if($('#cc')) $('#cc').onchange = e => { curSub=e.target.value; store.set('zp:sub', curSub); setSub(curSub); };
   setSub(curSub);
-  $('#qual').onchange = swap;
-  $('#lang').onchange = e => { curLang=e.target.value; store.set('zp:lang', curLang); swap(); };
+
+  /* settings sheet: quality, audio language, subtitles, speed, fit */
+  const FITS=[['contain','Fit'],['cover','Fill'],['fill','Stretch']];
+  let fi = Math.max(0, store.get('zp:fit',0)); if(fi>=FITS.length) fi=0;
+  const paintFit = () => { v.style.objectFit=FITS[fi][0]; };
+  paintFit();
+  const chips = (grp, arr, cur) => arr.map(([val,label,sub]) => `<button type="button" class="ch" data-g="${grp}" data-v="${esc(val)}" aria-pressed="${String(val)===String(cur)}">${esc(label)}${sub?`<small>${esc(sub)}</small>`:''}</button>`).join('');
+  function renderSet(){
+    const ql=qlist(curLang), auto=qPick.call(null,curLang);
+    const qArr=[['Auto','Auto','best for your device'],...ql.map(q=>[q,q==='Original'?'Original':q,/^(4K|8K)$/.test(q)?'UHD':''])];
+    const uhd = ql.some(q=>/^(4K|8K)$/.test(q));
+    $('#pset').innerHTML = `<div class="phd"><b>Settings</b><button type="button" id="psx" aria-label="Close">&times;</button></div>
+      <div class="ps"><h4>Quality</h4><div class="chs">${chips('q',qArr,qSel)}</div><p class="pn">Playing: <b>${esc(curQ)}</b>${qSel==='Auto'?' (auto)':''}${uhd?'. 4K/8K needs a compatible device and a fast connection.':''}</p></div>
+      ${langs.length>1?`<div class="ps"><h4>Audio language</h4><div class="chs">${chips('l',langs.map(l=>[l,l]),curLang)}</div></div>`:''}
+      ${subLangs.length?`<div class="ps"><h4>Subtitles</h4><div class="chs">${chips('s',[['','Off'],...subLangs.map(l=>[l,l])],curSub)}</div></div>`:''}
+      <div class="ps"><h4>Speed</h4><div class="chs">${chips('r',[0.5,0.75,1,1.25,1.5,2].map(x=>[x,x+'x']),rate)}</div></div>
+      <div class="ps"><h4>Screen fit</h4><div class="chs">${chips('f',FITS.map((f,i)=>[i,f[1]]),fi)}</div></div>`;
+  }
+  const openSet = on => { setOpen=on; $('#pset').hidden=!on; $('#psb').hidden=!on; $('#gear').setAttribute('aria-expanded',on); if(on){ renderSet(); pl.classList.remove('idle'); clearTimeout(idleT); } else wake(); };
+  $('#gear').onclick = () => openSet(!setOpen);
+  $('#psb').onclick = () => openSet(false);
+  $('#pset').onclick = e => {
+    if(e.target.closest('#psx')) return openSet(false);
+    const b=e.target.closest('.ch'); if(!b) return; const g=b.dataset.g, val=b.dataset.v;
+    if(g==='q'){ qSel=val; store.set('zp:q',qSel); const n=qPick(curLang); if(n!==curQ){ curQ=n; swap(); } }
+    else if(g==='l'){ curLang=val; store.set('zp:lang',curLang); curQ=qPick(curLang); swap(); }
+    else if(g==='s'){ curSub=val; store.set('zp:sub',curSub); setSub(curSub); }
+    else if(g==='r'){ rate=+val; store.set('zp:rate',rate); v.playbackRate=rate; }
+    else if(g==='f'){ fi=+val; store.set('zp:fit',fi); paintFit(); }
+    renderSet();
+  };
   $('#skip').onclick = () => { v.currentTime=introEnd; };
   if(hasNext){ $('#nxGo').onclick=()=>{ location.hash='play-'+id+'-'+(ep+1); }; $('#nxX').onclick=()=>{ nxOff=true; $('#nx').hidden=true; }; }
   if($('#next')) $('#next').onclick = () => { location.hash='play-'+id+'-'+(ep+1); };
@@ -723,15 +855,13 @@ async function playView(id, ep){
     else if(pl.requestFullscreen) pl.requestFullscreen().catch(()=>{});
     else if(pl.webkitRequestFullscreen) pl.webkitRequestFullscreen();
     else if(v.webkitEnterFullscreen) v.webkitEnterFullscreen(); };
-  const FITS=[['contain','Fit'],['cover','Fill'],['fill','Stretch']];
-  let fi = Math.max(0, store.get('zp:fit',0)); if(fi>=FITS.length) fi=0;
-  const paintFit = () => { v.style.objectFit=FITS[fi][0]; $('#fit').textContent=FITS[fi][1]; };
-  $('#fit').onclick = () => { fi=(fi+1)%FITS.length; store.set('zp:fit',fi); paintFit(); };
-  paintFit();
   $('#as').onchange = e => store.set('zp:autoskip', e.target.checked);
   if($('#an')) $('#an').onchange = e => store.set('zp:autonext', e.target.checked);
   pl.onmousemove = pl.ontouchstart = wake;
-  pl.onkeydown = null;
+  document.onkeydown = e => { const vv=document.getElementById('v'); if(!vv || /INPUT|TEXTAREA|SELECT/.test((e.target.tagName||''))&&e.target.type!=='range') return;
+    const k=e.key.toLowerCase();
+    if(k===' '||k==='k'){ e.preventDefault(); toggle(); } else if(k==='arrowright'||k==='l'){ vv.currentTime+=10; wake(); } else if(k==='arrowleft'||k==='j'){ vv.currentTime-=10; wake(); }
+    else if(k==='f'){ $('#fs').click(); } else if(k==='m'){ $('#mute').click(); } };
 }
 
 /* ===== install as app (PWA) ===== */
@@ -764,6 +894,20 @@ const me = {u:null, mode:'login'};
 async function loadMe(){ try{ me.u=(await (await fetch('api/me')).json()).user; }catch(e){ me.u=null; } }
 const jpost = async (url, body) => { const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
   const j = await r.json().catch(()=>({})); if(!r.ok) throw new Error(j.error||'Something went wrong'); return j; };
+async function contactView(){
+  app.innerHTML='<div class="empty">Loading...</div>';
+  let c={}; try{ c=((await (await fetch('api/settings')).json())||{}).contact||{}; }catch(e){}
+  const dig=s=>String(s||'').replace(/\D/g,''), usr=s=>String(s||'').replace(/^@/,'').replace(/[^A-Za-z0-9._]/g,'');
+  const L=[];
+  if(c.email && /^[^\s@<>]+@[^\s@<>]+$/.test(c.email)) L.push(['@','Email',c.email,'mailto:'+c.email]);
+  if(dig(c.whatsapp).length>=8) L.push(['W','WhatsApp','+'+dig(c.whatsapp),'https://wa.me/'+dig(c.whatsapp)]);
+  if(usr(c.telegram)) L.push(['T','Telegram','@'+usr(c.telegram),'https://t.me/'+usr(c.telegram)]);
+  if(usr(c.instagram)) L.push(['I','Instagram','@'+usr(c.instagram),'https://instagram.com/'+usr(c.instagram)]);
+  app.innerHTML=`<section class="contact"><h1>Contact us</h1>
+    <p class="cn">${c.note?esc(c.note):'Questions, feedback, business or support requests - get in touch.'}</p>
+    ${L.length?`<div class="cbtns">${L.map(x=>`<a href="${esc(x[3])}" target="_blank" rel="noopener"><i>${x[0]}</i><span>${x[1]}<small>${esc(x[2])}</small></span></a>`).join('')}</div>`:'<div class="cbox">Contact details will be added soon.</div>'}
+    <div class="cbox"><b style="color:var(--fg)">Copyright and removal requests</b><br>If you own the rights to something shown on Every Stream and want it removed, contact us above with the title name, a link to the page and proof that you own the rights. We review requests promptly.</div></section>`;
+}
 async function accountView(){
   app.innerHTML='<div class="acct"><div class="empty">Loading...</div></div>';
   await loadMe();
@@ -800,6 +944,7 @@ function route(){
   } else if(h.startsWith('title-')){ detailView(h.slice(6)); }
   else if(h==='movies'||h==='series'||h==='anime'||h==='mylist'){ listView(h); }
   else if(h==='account'){ accountView(); }
+  else if(h==='contact'){ contactView(); }
   else if(h==='admin'){ app.innerHTML='<iframe class="admframe" src="/admin" title="Admin panel"></iframe>'; }
   else { listView('home'); }
   document.querySelectorAll('[data-save]').forEach(b=>{
