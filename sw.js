@@ -1,5 +1,5 @@
 /* Every Stream service worker: caches the app shell so the app opens fast; video, API and admin always go to the network. */
-const CACHE = 'every-stream-v8';
+const CACHE = 'every-stream-v9';
 const SHELL = ['/', '/icon-192.png', '/icon-512.png'];
 const SKIP = ['/api/', '/media/', '/admin', '/sub/', '/poster/'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
