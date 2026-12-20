@@ -25,6 +25,7 @@ label{display:block;font-weight:700;font-size:13px;margin:12px 0 4px;color:var(-
 .ep{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:var(--bg)}
 .sub{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 .sub input[type=text]{flex:0 0 130px;width:130px}
+.sub select.qsel{flex:0 0 98px;width:98px;padding:9px 8px}
 .sub .fn{flex:1;min-width:100px;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--accent)}
 #status{margin-top:12px;font-weight:700}
@@ -47,6 +48,11 @@ label{display:block;font-weight:700;font-size:13px;margin:12px 0 4px;color:var(-
   <div id="listView">
     <div class="card" id="usersBox"><div class="row" id="stats"></div>
       <details style="margin-top:10px"><summary><b>Members list</b></summary><div id="ulist" style="margin-top:8px"></div></details></div>
+    <div class="card" id="contactBox"><b>Contact details</b> <span class="muted">(shown on the site's Contact page; leave blank to hide)</span>
+      <div class="row"><div><label for="c_email">Email</label><input id="c_email" type="email" maxlength="120"></div><div><label for="c_whatsapp">WhatsApp number (with country code)</label><input id="c_whatsapp" inputmode="numeric" placeholder="919876543210" maxlength="20"></div></div>
+      <div class="row"><div><label for="c_telegram">Telegram username</label><input id="c_telegram" placeholder="yourname" maxlength="60"></div><div><label for="c_instagram">Instagram username</label><input id="c_instagram" placeholder="yourname" maxlength="60"></div></div>
+      <label for="c_note">Note (optional)</label><textarea id="c_note" maxlength="400" style="min-height:60px" placeholder="For business, content removal or support requests, contact us here."></textarea>
+      <p><button class="pri sm" id="saveContact" type="button">Save contact</button> <span id="cStatus" class="muted"></span></p></div>
     <h2>Titles</h2>
     <p><button class="pri" id="addBtn">+ Add title</button></p>
     <div id="list"></div>
@@ -78,11 +84,11 @@ label{display:block;font-weight:700;font-size:13px;margin:12px 0 4px;color:var(-
     </div>
 
     <h2 id="epHead">Video</h2>
-    <p class="muted">Direct original-file upload — no MP4 conversion and no re-encoding. Supported extensions: MP4, M4V, WebM, MOV, MKV, AVI, FLV, WMV, MPG, MPEG, MPE, MPV, M2V, 3GP, 3G2, TS, MTS, M2TS, OGV and VOB. The uploaded source file is stored unchanged. Important: upload support is not the same as browser playback support; playback depends on the video/audio codecs and the visitor’s device. MP4 (H.264 + AAC) and WebM are generally the safest browser formats. Some other files may upload but fail to play in Safari/Chrome. Add one video per language if you have separate audio versions.</p>
+    <p class="muted">Direct original-file upload, no re-encoding. <b>Qualities:</b> for the same language, add one row per quality (for example 360p, 480p, 720p, 1080p, 4K) using <b>+ Video</b>. Viewers see all of them in the player and can switch. Use <b>Original</b> if you only have one file. Best browser support: MP4 (H.264 + AAC) or WebM; 4K plays only on devices that can decode it (HEVC/VP9/AV1 vary), so keep a 1080p copy as well. Add separate rows per language for dubbed audio.</p>
     <div id="eps"></div>
     <p><button type="button" id="addEp" hidden>+ Add episode</button></p>
 
-    <div class="check"><input type="checkbox" id="rights"><label for="rights" style="margin:0;font-weight:500;color:var(--fg);font-size:14px">I confirm this content is my own, licensed to me for online streaming, or in the public domain, and I have the right to publish it on this site.</label></div>
+    <p style="color:var(--muted);font-size:13px;margin:0 0 4px">You confirm the rights once per session when you press Save: own, licensed for online streaming, or public-domain content only.</p>
     <p><button class="pri" id="save" type="submit">Save</button> <button type="button" id="cancel">Cancel</button></p>
     <div id="status" role="status"></div>
   </form>
@@ -102,7 +108,11 @@ let titles = [], editing = null, epBlocks = [];
 /* ---------- login ---------- */
 async function boot() { try { const me = await api('/admin/api/me'); me.admin ? showPanel() : showLogin(); } catch (e) { showLogin(); } }
 function showLogin() { $('#login').hidden = false; $('#panel').hidden = true; }
-async function showPanel() { $('#login').hidden = true; $('#panel').hidden = false; await load(); loadUsers(); }
+async function showPanel() { $('#login').hidden = true; $('#panel').hidden = false; await load(); loadUsers(); loadContact(); }
+const CK = ['email', 'whatsapp', 'telegram', 'instagram', 'note'];
+async function loadContact() { try { const d = await api('/admin/api/settings'); CK.forEach(k => $('#c_' + k).value = (d.contact && d.contact[k]) || ''); } catch (e) {} }
+$('#saveContact').onclick = async () => { const c = {}; CK.forEach(k => c[k] = $('#c_' + k).value); const s = $('#cStatus'); s.textContent = 'Saving...';
+  try { await api('/admin/api/settings', { method: 'PUT', body: JSON.stringify({ contact: c }) }); s.textContent = 'Saved'; } catch (e) { s.textContent = e.message; } };
 $('#loginBtn').onclick = async () => { $('#loginErr').textContent = '';
   try { await api('/admin/login', { method: 'POST', body: JSON.stringify({ password: $('#pw').value }) }); $('#pw').value = ''; showPanel(); }
   catch (e) { $('#loginErr').textContent = e.message; } };
@@ -148,11 +158,13 @@ function validateVideoFile(file) {
   if (!file.size) throw new Error('Selected video file is empty.');
   return ext;
 }
+const QL = ['Original', '240p', '360p', '480p', '720p', '1080p', '1440p', '2K', '4K', '8K'];
 function langRow(kind, data, list) {
   const lang = h('input', { type: 'text', placeholder: kind === 'video' ? 'Language e.g. Hindi' : 'Language e.g. English', value: data.lang || '' });
+  const qual = kind === 'video' ? h('select', { class: 'qsel', title: 'Quality of this file' }, QL.map(q => h('option', q === (data.quality || 'Original') ? { value: q, selected: '' } : { value: q }, q))) : null;
   const file = h('input', { type: 'file', accept: kind === 'video' ? VIDEO_ACCEPT : '.vtt,text/vtt', hidden: '' });
   const fn = h('span', { class: 'fn' }, data.key ? 'Uploaded (keep)' : data.text ? 'Saved subtitle (keep)' : 'No file');
-  const row = h('div', { class: 'sub' }, lang, h('button', { type: 'button', class: 'sm', onclick: () => file.click() }, kind === 'video' ? 'Choose video' : 'Choose .vtt'), fn,
+  const row = h('div', { class: 'sub' }, lang, qual, h('button', { type: 'button', class: 'sm', onclick: () => file.click() }, kind === 'video' ? 'Choose video' : 'Choose .vtt'), fn,
     h('button', { type: 'button', class: 'sm danger', onclick: () => { row.remove(); const i = list.indexOf(r); if (i >= 0) list.splice(i, 1); } }, '✕'));
   file.onchange = () => {
     const selected = file.files[0];
@@ -169,7 +181,7 @@ function langRow(kind, data, list) {
     }
   };
   row.append(file);
-  const r = { row, lang, file, key: data.key, text: data.text }; list.push(r); return row;
+  const r = { row, lang, qual, file, key: data.key, text: data.text }; list.push(r); return row;
 }
 function addEpisode(d = {}) {
   const videos = [], subs = [];
@@ -179,12 +191,15 @@ function addEpisode(d = {}) {
   const el = h('div', { class: 'ep' },
     h('div', { class: 'row' }, h('div', {}, h('label', { style: 'margin-top:0' }, 'Name'), name), h('div', {}, h('label', { style: 'margin-top:0' }, 'Length'), len)),
     h('label', {}, 'Video files (one per language)'), vbox,
-    h('button', { type: 'button', class: 'sm', onclick: () => vbox.append(langRow('video', {}, videos)) }, '+ Video / language'),
+    h('button', { type: 'button', class: 'sm', onclick: () => vbox.append(langRow('video', {}, videos)) }, '+ Video (language / quality)'),
     h('label', {}, 'Subtitles (.vtt, optional)'), sbox,
     h('button', { type: 'button', class: 'sm', onclick: () => sbox.append(langRow('sub', {}, subs)) }, '+ Subtitle'),
     prog,
     h('p', {}, h('button', { type: 'button', class: 'sm danger', onclick: () => { el.remove(); epBlocks = epBlocks.filter(b => b.el !== el); } }, 'Remove this episode')));
-  Object.entries(d.videos || {}).forEach(([l, k]) => vbox.append(langRow('video', { lang: l, key: k }, videos)));
+  Object.entries(d.videos || {}).forEach(([l, k]) => {
+    if (typeof k === 'string') vbox.append(langRow('video', { lang: l, quality: 'Original', key: k }, videos));
+    else Object.entries(k || {}).forEach(([q, kk]) => vbox.append(langRow('video', { lang: l, quality: q, key: kk }, videos)));
+  });
   Object.entries(d.subs || {}).forEach(([l, t]) => sbox.append(langRow('sub', { lang: l, text: t }, subs)));
   if (!Object.keys(d.videos || {}).length) vbox.append(langRow('video', {}, videos));
   const b = { el, name, len, videos, subs, prog }; epBlocks.push(b); $('#eps').append(el);
@@ -196,7 +211,7 @@ function openForm(t) {
   set('title', t && t.title); set('type', t ? t.type : 'movie'); set('year', t ? t.year : new Date().getFullYear()); set('quality', t ? t.quality : 'HD');
   set('rating', t ? t.rating : 'UA 13+'); set('lang', t ? t.lang.join(', ') : ''); set('genre', t ? t.genre.join(', ') : '');
   set('runtime', t && t.type === 'movie' ? t.runtime : ''); set('season', t ? t.season : 1); set('desc', t && t.description);
-  $('#poster').value = ''; $('#rmPoster').checked = false; $('#rights').checked = false;
+  $('#poster').value = ''; $('#rmPoster').checked = false;
   $('#prev').hidden = !(t && t.poster_url); if (t && t.poster_url) $('#prev').src = t.poster_url;
   syncType();
   (t ? t.episodes : [{}]).forEach(e => addEpisode(e));
@@ -240,20 +255,31 @@ async function uploadFile(file, onProgress) {
 
 $('#f').onsubmit = async ev => {
   ev.preventDefault();
-  if (!$('#rights').checked) return status('Please tick the rights confirmation first.', 'err');
+  let okRights = false; try { okRights = sessionStorage.getItem('zp:rights') === '1'; } catch (e) {}
+  if (!okRights) {
+    okRights = confirm('Rights confirmation (asked once per session):\n\nI will publish only content that is my own, licensed to me for online streaming, or in the public domain, and I have the right to publish it on this site.\n\nTap OK to confirm.');
+    if (!okRights) return status('Rights confirmation is required to publish.', 'err');
+    try { sessionStorage.setItem('zp:rights', '1'); } catch (e) {}
+  }
   const btn = $('#save'); btn.disabled = true; status('Preparing…');
   try {
     const type = $('#type').value, episodes = [];
     for (let i = 0; i < epBlocks.length; i++) {
       const b = epBlocks[i], vids = {}, sub = {};
+      const grouped = {};
       for (const v of b.videos) {
         const lang = v.lang.value.trim(); if (!lang) { if (v.file.files[0] || v.key) throw new Error('Episode ' + (i + 1) + ': enter a language for each video'); continue; }
-        const f = v.file.files[0];
+        const q = v.qual ? v.qual.value : 'Original', f = v.file.files[0]; let key = null;
         if (f) {
           b.prog.hidden = false;
-          vids[lang] = await uploadFile(f, p => { b.prog.firstChild.style.width = Math.round(p * 100) + '%'; status('Uploading ' + (type === 'movie' ? '' : 'episode ' + (i + 1) + ' ') + '(' + lang + ') ' + Math.round(p * 100) + '%  — keep this page open'); });
-        } else if (v.key) vids[lang] = v.key;
+          key = await uploadFile(f, p => { b.prog.firstChild.style.width = Math.round(p * 100) + '%'; status('Uploading ' + (type === 'movie' ? '' : 'episode ' + (i + 1) + ' ') + '(' + lang + ' ' + q + ') ' + Math.round(p * 100) + '%  - keep this page open'); });
+        } else if (v.key) key = v.key;
+        if (!key) continue;
+        grouped[lang] = grouped[lang] || {};
+        if (grouped[lang][q]) throw new Error('Episode ' + (i + 1) + ': ' + lang + ' ' + q + ' is added twice. Pick a different quality.');
+        grouped[lang][q] = key;
       }
+      for (const [lang, m] of Object.entries(grouped)) { const qs = Object.keys(m); vids[lang] = (qs.length === 1 && qs[0] === 'Original') ? m.Original : m; }
       for (const s of b.subs) {
         const lang = s.lang.value.trim(); if (!lang) continue;
         const f = s.file.files[0]; sub[lang] = f ? await f.text() : s.text;
