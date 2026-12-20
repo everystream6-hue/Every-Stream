@@ -384,6 +384,39 @@ body{overflow-x:clip}
 .cbtns a small{display:block;color:var(--muted);font-weight:600;font-size:12.5px}
 .cbtns a i{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--surface2);font-style:normal;font-weight:900;color:var(--accent)}
 .cbox{border:1px dashed var(--line);border-radius:16px;padding:14px 16px;color:var(--muted);font-size:14px;line-height:1.6}
+
+/* ===== cinematic title page ===== */
+.dhero{position:relative;width:100vw;margin:-6px calc(50% - 50vw) 0;aspect-ratio:3/4;max-height:84vh;overflow:hidden;border-radius:0 0 30px 30px;background:linear-gradient(120deg,hsl(var(--h1) 70% 30%),hsl(var(--h2) 65% 10%))}
+.dimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;transform-origin:50% 25%;animation:kb 12s ease-out forwards}
+.dbig{position:absolute;inset:0;display:grid;place-items:center;padding:20px 20px 40%;text-align:center;font:900 clamp(40px,14vw,90px)/1 var(--display);color:rgb(255 255 255 / .12)}
+.dshade{position:absolute;inset:0;background:linear-gradient(to top,var(--bg) 1%,rgb(0 0 0 / .68) 36%,transparent 66%),linear-gradient(to bottom,rgb(0 0 0 / .6),transparent 22%)}
+.dbk{position:absolute;top:12px;left:12px;z-index:4;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:20px;font-weight:800;background:rgb(0 0 0 / .4);border:1px solid rgb(255 255 255 / .3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.dtxt{position:absolute;left:18px;right:18px;bottom:26px;z-index:3;display:flex;flex-direction:column;gap:10px;max-width:680px;color:#fff}
+.dtxt>*{animation:infoIn .6s cubic-bezier(.2,.9,.3,1) backwards}
+.dtxt>*:nth-child(1){animation-delay:.1s}.dtxt>*:nth-child(2){animation-delay:.18s}.dtxt>*:nth-child(3){animation-delay:.26s}.dtxt>*:nth-child(4){animation-delay:.34s}.dtxt>*:nth-child(5){animation-delay:.42s}.dtxt>*:nth-child(6){animation-delay:.5s}
+.dg{font:800 12px var(--display);letter-spacing:.14em;color:#e5e9ee}
+.dg i,.dm i{font-style:normal;opacity:.5;margin:0 .55em}
+.dtxt h1{font:900 clamp(34px,10.5vw,66px)/1.02 var(--display);letter-spacing:-.03em;margin:0;text-shadow:0 4px 28px rgb(0 0 0 / .7)}
+.dm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 0;font-weight:700;font-size:13.5px;color:#d5dbe2}
+.dm .pill{margin-left:6px;color:#fff;border-color:rgb(255 255 255 / .55)}.dm .pill.q{color:var(--gold);border-color:var(--gold)}
+.dd{margin:0;color:#c9d1d9;line-height:1.55;font-size:14.5px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.dl{font-size:12.5px;color:#9aa6b3;font-weight:700}
+.dbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.btn.up{text-transform:uppercase;letter-spacing:.08em;font-size:13px;padding:14px 22px}
+.btn.pri.up{box-shadow:0 8px 26px rgb(239 68 68 / .4)}
+.btn.ghost{background:rgb(255 255 255 / .1);color:#fff;border:1.5px solid rgb(255 255 255 / .5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.dbody{padding-top:16px;max-width:760px}
+.ep.cur{border-color:var(--accent)}
+@media(min-width:760px){
+  .dhero{width:auto;margin:6px 0 0;aspect-ratio:auto;height:min(560px,74vh);border-radius:26px;border:1px solid var(--line)}
+  .dimg{left:auto;right:0;width:62%;object-position:center 18%;-webkit-mask-image:linear-gradient(to right,transparent,#000 42%);mask-image:linear-gradient(to right,transparent,#000 42%)}
+  .dhero.hasbd .dimg{left:0;width:100%;-webkit-mask-image:none;mask-image:none;object-position:center}
+  .dshade{background:linear-gradient(to right,rgb(0 0 0 / .88),rgb(0 0 0 / .5) 42%,transparent 76%),linear-gradient(to top,rgb(0 0 0 / .55),transparent 40%)}
+  .dtxt{top:0;bottom:0;left:40px;right:auto;max-width:46%;justify-content:center}
+  .dbk{top:16px;left:16px}
+  .hpost.bd{left:0;width:100%;-webkit-mask-image:none;mask-image:none;object-position:center}
+}
+@media(prefers-reduced-motion:reduce){.dimg{animation:none}.dtxt>*{animation:none}}
 /* open / transition animations */
 #app>*{animation:viewIn .45s cubic-bezier(.2,.8,.2,1) backwards}
 @keyframes viewIn{from{opacity:0;transform:translateY(14px)}}
@@ -562,7 +595,7 @@ function rowSec(title, cards, more){
 function heroBanner(items){
   const cats=[['#movies','Movies'],['#series','Series'],['#anime','Anime'],['#mylist','My list']];
   return `<section class="hbanner" aria-label="Featured"><div class="hcats">${cats.map(c=>`<a href="${c[0]}">${c[1]}</a>`).join('')}</div>${items.map((f,i)=>`<article class="hslide${i===0?' on':''}" style="--h1:${f.hue[0]};--h2:${f.hue[1]}" aria-hidden="${i?'true':'false'}">
-    ${f.poster?`<img class="hpost" src="${esc(f.poster)}" alt="">`:''}<div class="hshade"></div>
+    ${(f.poster||f.backdrop)?`<picture>${f.backdrop?`<source media="(min-width:760px)" srcset="${esc(f.backdrop)}">`:''}<img class="hpost${f.backdrop?' bd':''}" src="${esc(f.poster||f.backdrop)}" alt=""></picture>`:''}<div class="hshade"></div>
     <div class="htxt"><div class="meta"><span class="pill q">${esc(f.quality)}</span><span class="pill">${esc(f.rating)}</span>${f.rc?`<span class="st">\u2605 ${f.avg.toFixed(1)}</span>`:''}<span>${f.year}</span><span>${esc(f.runtime)}</span></div>
       <h1>${esc(f.title)}</h1><div class="hg">${esc(f.genre.slice(0,3).join(' \u2022 '))}</div><p>${esc(f.desc)}</p>
       <div class="btns"><a class="btn pri" href="#play-${f.id}-1">&#9654; Play</a><button type="button" class="btn sec" data-save="${f.id}"></button><a class="btn sec" href="#title-${f.id}">Info</a></div></div></article>`).join('')}
@@ -629,29 +662,35 @@ function listView(kind){
 
 function detailView(id){
   const it = byId(id); if(!it){ location.hash='home'; return; }
-  const first = it.type==='series' ? 1 : 1;
-  const prog = store.get('zp:last:'+it.id, null);
+  const prog = store.get('zp:last:'+it.id, null), isS = !!it.episodes;
+  const img = it.backdrop || it.poster;
+  const back = it.type==='movie'?'movies':it.type==='anime'?'anime':'series';
   app.innerHTML = `
-    <a class="back" href="#${it.type==='movie'?'movies':it.type==='anime'?'anime':'series'}">&larr; Back</a>
-    <div class="detail">
-      <div class="art${it.poster?' has-img':''}" style="--h1:${it.hue[0]};--h2:${it.hue[1]}">${it.poster?`<img class="pimg" src="${esc(it.poster)}" alt="">`:''}<span class="tag l">${it.quality}</span><div class="ttl">${esc(it.title)}</div></div>
-      <div class="info">
+    <section class="dhero${it.backdrop?' hasbd':''}" style="--h1:${it.hue[0]};--h2:${it.hue[1]}">
+      <a class="dbk" href="#${back}" aria-label="Back">&larr;</a>
+      ${img?`<img class="dimg" src="${esc(img)}" alt="">`:`<div class="dbig">${esc(it.title)}</div>`}
+      <div class="dshade"></div>
+      <div class="dtxt">
+        <div class="dg">${it.genre.map(g=>esc(g).toUpperCase()).join(' <i>|</i> ')}</div>
         <h1>${esc(it.title)}</h1>
-        <div class="meta"><span class="pill q">${it.quality}</span><span class="pill">${it.rating}</span><span>${it.year}</span><span>${it.runtime}</span></div>
-        <div class="meta">${it.genre.join(' · ')}</div>
-        <div class="meta">Audio: ${it.lang.join(', ')}</div>
-        <p style="margin:0;max-width:60ch">${esc(it.desc)}</p>
-        <div class="rate" id="rate"><div class="avg" id="ravg"></div><div class="stars" role="radiogroup" aria-label="Rate this title">${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('')}</div><div class="rmsg" id="rmsg">Tap a star to rate</div></div>
-        <div class="btns">
-          <a class="btn pri" href="#play-${it.id}-${prog||first}">&#9654; ${prog?'Continue'+(it.episodes?' EP'+prog:''):'Play'}</a>
-          <button class="btn sec" data-save="${it.id}"></button>
-          <button class="btn sec" id="shareBtn" type="button">Share</button>
+        <div class="dm"><span>${it.year}</span><i>|</i><span>${esc(it.runtime)}</span><i>|</i><span class="pill q">${esc(it.quality)}</span><span class="pill">${esc(it.rating)}</span>${it.rc?`<i>|</i><span class="st">\u2605 ${it.avg.toFixed(1)}</span>`:''}</div>
+        <p class="dd">${esc(it.desc)}</p>
+        <div class="dl">Audio: ${esc(it.lang.join(', '))}</div>
+        <div class="dbtns">
+          <a class="btn pri up" href="#play-${it.id}-${prog||1}">&#9654; ${prog?'Continue'+(isS?' EP'+prog:''):'Stream now'}</a>
+          ${isS?'<button class="btn ghost up" id="toEps" type="button">All episodes</button>':''}
+          <button class="btn ghost" data-save="${it.id}"></button>
+          <button class="btn ghost" id="shareBtn" type="button">Share</button>
         </div>
-        ${it.episodes ? `<h2 class="sec" style="margin-top:14px">Episodes</h2>
-        <div class="eps">${it.episodes.map((e,i)=>`<a class="ep" href="#play-${it.id}-${i+1}">
-          <span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${esc(e.t)}</span><span class="d">${e.len}</span></a>`).join('')}</div>` : ''}
       </div>
+    </section>
+    <div class="dbody">
+      <div class="rate" id="rate"><div class="avg" id="ravg"></div><div class="stars" role="radiogroup" aria-label="Rate this title">${[1,2,3,4,5].map(n=>`<button type="button" data-star="${n}" aria-label="${n} star${n>1?'s':''}">\u2605</button>`).join('')}</div><div class="rmsg" id="rmsg">Tap a star to rate</div></div>
+      ${isS ? `<h2 class="sec" id="epsH" style="margin-top:18px">Episodes</h2>
+      <div class="eps">${it.episodes.map((e,i)=>`<a class="ep${prog===i+1?' cur':''}" href="#play-${it.id}-${i+1}">
+        <span class="n">${String(i+1).padStart(2,'0')}</span><span class="t">${esc(e.t)}</span><span class="d">${e.len}</span></a>`).join('')}</div>` : ''}
     </div>`;
+  if($('#toEps')) $('#toEps').onclick=()=>$('#epsH').scrollIntoView({behavior:'smooth',block:'start'});
   initRate(it);
   const sim=CATALOG.filter(x=>x.id!==it.id).map(x=>({x,s:x.genre.filter(g=>it.genre.includes(g)).length+(x.type===it.type?.5:0)})).filter(o=>o.s>0).sort((a,b)=>b.s-a.s).slice(0,12).map(o=>poster(o.x));
   if(sim.length) app.insertAdjacentHTML('beforeend', rowSec('More like this', sim));
