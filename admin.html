@@ -78,7 +78,7 @@ label{display:block;font-weight:700;font-size:13px;margin:12px 0 4px;color:var(-
     </div>
 
     <h2 id="epHead">Video</h2>
-    <p class="muted">Direct upload (original file, no MP4 conversion): MP4, M4V, WebM, MOV, MKV, AVI, FLV, WMV, MPG, MPEG, MPE, MPV, M2V, 3GP, 3G2, TS, MTS, M2TS, OGV and VOB. The server stores the uploaded file unchanged. Important: accepting and storing a format does not mean every browser can play it. Playback depends on the codecs inside the file and the visitor’s browser/device. MP4 (H.264 + AAC) and WebM are the most widely supported. Other formats may upload successfully but may not play in Safari/Chrome without a separate compatible playback version. Add one video per language if you have separate audio versions.</p>
+    <p class="muted">Direct original-file upload — no MP4 conversion and no re-encoding. Supported extensions: MP4, M4V, WebM, MOV, MKV, AVI, FLV, WMV, MPG, MPEG, MPE, MPV, M2V, 3GP, 3G2, TS, MTS, M2TS, OGV and VOB. The uploaded source file is stored unchanged. Important: upload support is not the same as browser playback support; playback depends on the video/audio codecs and the visitor’s device. MP4 (H.264 + AAC) and WebM are generally the safest browser formats. Some other files may upload but fail to play in Safari/Chrome. Add one video per language if you have separate audio versions.</p>
     <div id="eps"></div>
     <p><button type="button" id="addEp" hidden>+ Add episode</button></p>
 
@@ -139,18 +139,33 @@ function syncType() { const m = $('#type').value === 'movie';
   $('#runtimeBox').hidden = !m; $('#seasonBox').hidden = m; $('#addEp').hidden = m; $('#epHead').textContent = m ? 'Video' : 'Episodes'; }
 $('#type').onchange = () => { syncType(); if ($('#type').value === 'movie' && epBlocks.length > 1) { epBlocks.slice(1).forEach(b => b.el.remove()); epBlocks = epBlocks.slice(0, 1); } };
 
-const VIDEO_ACCEPT = '.mp4,.m4v,.webm,.mov,.mkv,.avi,.flv,.wmv,.mpg,.mpeg,.mpe,.mpv,.m2v,.3gp,.3g2,.ts,.mts,.m2ts,.ogv,.vob,video/*';
+const VIDEO_EXTENSIONS = ['mp4','m4v','webm','mov','mkv','avi','flv','wmv','mpg','mpeg','mpe','mpv','m2v','3gp','3g2','ts','mts','m2ts','ogv','vob'];
+const VIDEO_ACCEPT = VIDEO_EXTENSIONS.map(ext => '.' + ext).join(',');
+function videoExtension(file) { return (String(file && file.name || '').split('.').pop() || '').toLowerCase(); }
+function validateVideoFile(file) {
+  const ext = videoExtension(file);
+  if (!VIDEO_EXTENSIONS.includes(ext)) throw new Error('Unsupported video format: .' + (ext || 'unknown') + '. Allowed: ' + VIDEO_EXTENSIONS.join(', '));
+  if (!file.size) throw new Error('Selected video file is empty.');
+  return ext;
+}
 function langRow(kind, data, list) {
   const lang = h('input', { type: 'text', placeholder: kind === 'video' ? 'Language e.g. Hindi' : 'Language e.g. English', value: data.lang || '' });
   const file = h('input', { type: 'file', accept: kind === 'video' ? VIDEO_ACCEPT : '.vtt,text/vtt', hidden: '' });
   const fn = h('span', { class: 'fn' }, data.key ? 'Uploaded (keep)' : data.text ? 'Saved subtitle (keep)' : 'No file');
   const row = h('div', { class: 'sub' }, lang, h('button', { type: 'button', class: 'sm', onclick: () => file.click() }, kind === 'video' ? 'Choose video' : 'Choose .vtt'), fn,
     h('button', { type: 'button', class: 'sm danger', onclick: () => { row.remove(); const i = list.indexOf(r); if (i >= 0) list.splice(i, 1); } }, '✕'));
-  file.onchange = () => { fn.textContent = file.files[0] ? file.files[0].name : 'No file';
-    if (kind === 'video' && file.files[0]) {
-      const ext = (file.files[0].name.split('.').pop() || '').toLowerCase();
-      if (['mkv','avi','flv','wmv','mpg','mpeg','mpe','mpv','m2v','3gp','3g2','ts','mts','m2ts','ogv','vob'].includes(ext))
-        fn.textContent += ' (browser playback may not be supported)';
+  file.onchange = () => {
+    const selected = file.files[0];
+    fn.textContent = selected ? selected.name : 'No file';
+    if (kind === 'video' && selected) {
+      try {
+        const ext = validateVideoFile(selected);
+        if (!['mp4','m4v','webm'].includes(ext)) fn.textContent += ' (browser playback may not be supported)';
+      } catch (err) {
+        file.value = '';
+        fn.textContent = 'Unsupported format';
+        status(err.message, 'err');
+      }
     }
   };
   row.append(file);
@@ -207,6 +222,7 @@ function sendChunk(id, blob, offset, onProgress) { return new Promise((res, rej)
   x.onerror = () => rej(new Error('Network error'));
   x.send(blob); }); }
 async function uploadFile(file, onProgress) {
+  validateVideoFile(file);
   const init = await api('/admin/api/upload/init', { method: 'POST', body: JSON.stringify({ filename: file.name, size: file.size }) });
   let offset = 0, tries = 0;
   while (offset < file.size) {
