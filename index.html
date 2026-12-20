@@ -160,9 +160,12 @@ body.isadmin .sbar{display:none}
 .hrow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:4px 2px 14px;margin-inline:-2px;scrollbar-width:thin}
 .hrow .card{flex:0 0 118px;scroll-snap-align:start}
 @media(min-width:600px){.hrow .card{flex-basis:158px}}
-.t10{position:relative;flex:0 0 150px;padding-left:40px;scroll-snap-align:start}
-.t10 .card{flex:none;width:100%}
-.rank{position:absolute;left:0;bottom:34px;font:800 72px/1 var(--display);color:var(--bg);-webkit-text-stroke:2px var(--muted);letter-spacing:-.06em}
+.t10{position:relative;flex:0 0 160px;width:160px;min-width:0;max-width:160px;padding-left:56px;scroll-snap-align:start;box-sizing:border-box}
+.t10 .card{flex:none;width:100%;min-width:0}
+.t10 .card .nm,.t10 .card .sub{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank{position:absolute;left:0;bottom:44px;font:800 88px/.8 var(--display);color:var(--bg);-webkit-text-stroke:2px var(--muted);letter-spacing:-.04em;z-index:0;pointer-events:none}
+.t10 .card{position:relative;z-index:1}
+@media(min-width:600px){.t10{flex-basis:210px;width:210px;max-width:210px;padding-left:70px}.rank{font-size:112px}}
 .hov{display:none}
 @media(hover:hover){
   .card .art{transition:transform .2s}
