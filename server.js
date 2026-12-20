@@ -47,18 +47,10 @@ function noteFail(ip) { const f = fails.get(ip); if (!f || Date.now() - f.t > 15
 /* ---------- helpers ---------- */
 const TYPES = ['movie', 'series', 'anime'];
 const QUALITIES = ['SD', 'HD', 'FHD', '4K'];
-// Upload/store original files as-is. No MP4 conversion or transcoding is performed here.
-// MIME types help browsers download/attempt playback; actual codec support is browser-dependent.
-const VIDEO_TYPES = Object.freeze({
-  mp4: 'video/mp4', m4v: 'video/mp4',
-  webm: 'video/webm', ogv: 'video/ogg',
-  mov: 'video/quicktime', mkv: 'video/x-matroska',
-  avi: 'video/x-msvideo', flv: 'video/x-flv', wmv: 'video/x-ms-wmv',
-  mpg: 'video/mpeg', mpeg: 'video/mpeg', mpe: 'video/mpeg', mpv: 'video/mpeg', m2v: 'video/mpeg',
-  '3gp': 'video/3gpp', '3g2': 'video/3gpp2',
-  ts: 'video/mp2t', mts: 'video/mp2t', m2ts: 'video/mp2t',
-  vob: 'video/mpeg'
-});
+const VIDEO_TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', mkv: 'video/x-matroska', avi: 'video/x-msvideo', flv: 'video/x-flv', wmv: 'video/x-ms-wmv',
+  mpg: 'video/mpeg', mpeg: 'video/mpeg', mpe: 'video/mpeg', mpv: 'video/mpeg', m2v: 'video/mpeg', '3gp': 'video/3gpp', '3g2': 'video/3gpp2', ts: 'video/mp2t', mts: 'video/mp2t', m2ts: 'video/mp2t', ogv: 'video/ogg', vob: 'video/mpeg' };
+/* quality labels a language can have (one file per quality) */
+const QLABELS = ['Original', '240p', '360p', '480p', '720p', '1080p', '1440p', '2K', '4K', '8K'];
 const str = (v, max) => String(v == null ? '' : v).trim().slice(0, max);
 const list = (v, max = 10) => (Array.isArray(v) ? v : String(v || '').split(',')).map(x => str(x, 30)).filter(Boolean).slice(0, max);
 const slug = s => s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'title';
@@ -80,8 +72,13 @@ function clean(b, existing) {
   const episodes = eps.map((x, i) => {
     const videos = {};
     for (const [lang, key] of Object.entries(x.videos || {})) {
-      const l = str(lang, 30);
-      if (l && safeKey(key)) videos[l] = key;
+      const l = str(lang, 30); if (!l) continue;
+      if (safeKey(key)) videos[l] = key;
+      else if (key && typeof key === 'object') {
+        const m = {};
+        for (const [q, k] of Object.entries(key)) if (QLABELS.includes(q) && safeKey(k)) m[q] = k;
+        const qs = Object.keys(m); if (qs.length === 1 && qs[0] === 'Original') videos[l] = m.Original; else if (qs.length) videos[l] = m;
+      }
     }
     if (!Object.keys(videos).length) e.push('Episode ' + (i + 1) + ' needs a video');
     const subs = {};
@@ -112,15 +109,16 @@ const publicItem = r => {
   const it = {
     id: r.id, title: r.title, type: r.type, year: r.year, lang: r.lang, genre: r.genre, quality: r.quality, rating: r.rating,
     runtime: runtimeOf({ type: r.type, runtime: r.runtime, season: r.season, episodes: r.episodes }),
-    hue: [hueOf(r.title), (hueOf(r.title) + 60) % 360], desc: r.description,
+    hue: [hueOf(r.title), (hueOf(r.title) + 60) % 360], desc: r.description, views: r.views | 0, avg: r.avg == null ? null : Number(r.avg), rc: r.rc | 0,
     poster: r.has_poster ? '/poster/' + encodeURIComponent(r.id) + '?v=' + Math.floor(new Date(r.updated_at).getTime() / 1000) : null
   };
   if (r.type !== 'movie') it.episodes = r.episodes.map(x => ({ t: x.t, len: x.len }));
+  if ((r.episodes || []).some(x => Object.values(x.videos || {}).some(v => v && typeof v === 'object' && v['4K']))) it.quality = '4K';
   return it;
 };
-const COLS = 'id,title,type,year,lang,genre,quality,rating,runtime,season,description,episodes,updated_at,(poster IS NOT NULL) AS has_poster';
+const COLS = 'id,title,type,year,lang,genre,quality,rating,runtime,season,description,episodes,views,updated_at,(poster IS NOT NULL) AS has_poster';
 const deleteKeys = async keys => { for (const k of keys) { try { await fsp.unlink(path.join(MEDIA_DIR, fileOf(k))); } catch (e) { if (e.code !== 'ENOENT') console.warn('delete failed', k, e.message); } } };
-const keysOf = eps => (eps || []).flatMap(x => Object.values(x.videos || {}));
+const keysOf = eps => (eps || []).flatMap(x => Object.values(x.videos || {}).flatMap(v => typeof v === 'string' ? [v] : Object.values(v || {})));
 
 /* ---------- app ---------- */
 const app = express();
@@ -132,7 +130,7 @@ app.use(express.json({ limit: '4mb' }));
 /* public API */
 app.get('/api/titles', async (req, res) => {
   try {
-    const { rows } = await pool.query('SELECT ' + COLS + ' FROM catalog_titles ORDER BY year DESC, created_at DESC');
+    const { rows } = await pool.query('SELECT ' + COLS + ', (SELECT ROUND(AVG(stars)::numeric,1) FROM ratings WHERE title_id=catalog_titles.id) AS avg, (SELECT COUNT(*)::int FROM ratings WHERE title_id=catalog_titles.id) AS rc FROM catalog_titles ORDER BY year DESC, created_at DESC');
     res.set('Cache-Control', 'no-store').json(rows.map(publicItem));
   } catch (e) { console.error(e); res.status(500).json({ error: 'server' }); }
 });
@@ -150,9 +148,11 @@ app.get('/api/play/:id/:ep', async (req, res) => {
     const { rows } = await pool.query('SELECT episodes FROM catalog_titles WHERE id=$1', [req.params.id]);
     const E = rows[0] && rows[0].episodes[ep - 1];
     if (!E) return res.status(404).json({ error: 'not found' });
+    pool.query('UPDATE catalog_titles SET views=views+1 WHERE id=$1', [req.params.id]).catch(() => {});
     const audio = {};
     for (const [lang, key] of Object.entries(E.videos)) {
-      audio[lang] = mediaUrl(key);
+      if (typeof key === 'string') audio[lang] = mediaUrl(key);
+      else { audio[lang] = {}; for (const [q, k] of Object.entries(key || {})) audio[lang][q] = mediaUrl(k); }
     }
     const subs = {};
     for (const lang of Object.keys(E.subs || {})) subs[lang] = '/sub/' + encodeURIComponent(req.params.id) + '/' + ep + '/' + encodeURIComponent(lang) + '.vtt';
@@ -163,7 +163,7 @@ app.get('/media/:file', (req, res) => {
   const f = req.params.file, exp = Number(req.query.exp);
   if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/.test(f) || f.includes('..')) return res.sendStatus(404);
   if (!(exp > Date.now()) || !safeEq(req.query.sig || '', hmac('media:' + f + ':' + exp))) return res.sendStatus(403);
-  res.sendFile(f, { root: MEDIA_DIR, acceptRanges: true, headers: { 'Content-Type': VIDEO_TYPES[extOf(f)] || 'application/octet-stream', 'Content-Disposition': 'inline', 'Cache-Control': 'private, max-age=3600' } }, err => {
+  res.sendFile(f, { root: MEDIA_DIR, acceptRanges: true, headers: { 'Cache-Control': 'private, max-age=3600' } }, err => {
     if (err && !res.headersSent) res.sendStatus(err.code === 'ENOENT' ? 404 : 500);
   });
 });
@@ -220,6 +220,28 @@ app.post('/api/login', async (req, res) => {
 app.post('/api/logout', (req, res) => { res.clearCookie('zp_user', { path: '/' }); res.json({ ok: true }); });
 app.get('/api/me', async (req, res) => { try { const u = await getUser(req); res.set('Cache-Control', 'no-store').json({ user: u ? { email: u.email } : null }); } catch (e) { res.json({ user: null }); } });
 
+/* ratings (1-5 stars, one per member per title) */
+app.get('/api/myrating/:id', async (req, res) => {
+  try { const u = await getUser(req); if (!u) return res.json({ stars: 0 });
+    const { rows } = await pool.query('SELECT stars FROM ratings WHERE user_id=$1 AND title_id=$2', [u.id, req.params.id]);
+    res.set('Cache-Control', 'no-store').json({ stars: rows[0] ? rows[0].stars : 0 });
+  } catch (e) { res.json({ stars: 0 }); }
+});
+app.post('/api/rate', async (req, res) => {
+  try {
+    const u = await getUser(req); if (!u) return res.status(401).json({ error: 'Please log in to rate.' });
+    const id = String((req.body && req.body.id) || ''), stars = parseInt(req.body && req.body.stars, 10);
+    if (!(stars >= 1 && stars <= 5)) return res.status(400).json({ error: 'Pick 1 to 5 stars.' });
+    const t = await pool.query('SELECT 1 FROM catalog_titles WHERE id=$1', [id]); if (!t.rows[0]) return res.status(404).json({ error: 'Not found' });
+    await pool.query('INSERT INTO ratings(user_id,title_id,stars) VALUES($1,$2,$3) ON CONFLICT (user_id,title_id) DO UPDATE SET stars=$3, updated_at=now()', [u.id, id, stars]);
+    const a = await pool.query('SELECT ROUND(AVG(stars)::numeric,1) AS avg, COUNT(*)::int AS rc FROM ratings WHERE title_id=$1', [id]);
+    res.json({ stars, avg: Number(a.rows[0].avg), rc: a.rows[0].rc });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save rating' }); }
+});
+
+app.get('/api/settings', async (req, res) => { try { res.set('Cache-Control', 'no-store').json({ contact: await readSettings() }); } catch (e) { res.json({ contact: {} }); } });
+app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
 /* admin */
 /* pages: work from ./public, or from the repo root if the files were uploaded flat */
 const PUBLIC = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
@@ -228,7 +250,7 @@ app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC, 'admin.html')));
 /* PWA files (installable app) */
 const PWA = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'application/javascript', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon-maskable-512.png': 'image/png', '/apple-touch-icon.png': 'image/png' };
 for (const [url, type] of Object.entries(PWA)) {
-  app.get(url, (req, res) => res.type(type).set('Cache-Control', url === '/sw.js' ? 'no-cache' : 'public, max-age=86400')
+  app.get(url, (req, res) => res.type(type).set('Cache-Control', 'no-cache')
     .sendFile(path.join(PUBLIC, url.slice(1)), err => { if (err && !res.headersSent) res.sendStatus(404); }));
 }
 app.post('/admin/login', (req, res) => {
@@ -252,9 +274,7 @@ app.post('/admin/api/upload/init', needAdmin, async (req, res) => {
   try {
     const ext = extOf(req.body.filename);
     if (!VIDEO_TYPES[ext]) return res.status(400).json({ error: 'Allowed video types: ' + Object.keys(VIDEO_TYPES).join(', ') });
-    const declaredSize = Number(req.body.size);
-    if (!Number.isSafeInteger(declaredSize) || declaredSize <= 0) return res.status(400).json({ error: 'A valid file size is required' });
-    if (declaredSize > MAX_UPLOAD) return res.status(400).json({ error: 'File too large (max ' + (MAX_UPLOAD / 1024 ** 3) + ' GB)' });
+    if (Number(req.body.size) > MAX_UPLOAD) return res.status(400).json({ error: 'File too large (max ' + (MAX_UPLOAD / 1024 ** 3) + ' GB)' });
     const id = crypto.randomBytes(8).toString('hex');
     await fsp.writeFile(path.join(TMP_DIR, id), '');
     res.json({ id, chunk: CHUNK });
@@ -285,7 +305,7 @@ app.post('/admin/api/upload/:id/finish', needAdmin, async (req, res) => {
     if (!VIDEO_TYPES[ext]) return res.status(400).json({ error: 'Bad file type' });
     const file = path.join(TMP_DIR, req.params.id);
     const st = await fsp.stat(file);
-    if (!st.size || st.size > MAX_UPLOAD || (req.body.size && Number(req.body.size) !== st.size)) return res.status(400).json({ error: 'Upload incomplete, too large, or file size mismatch' });
+    if (!st.size || (req.body.size && Number(req.body.size) !== st.size)) return res.status(400).json({ error: 'Upload incomplete, please try again' });
     const base = str(req.body.filename, 200).replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'video';
     const key = 'media/' + crypto.randomBytes(6).toString('hex') + '-' + base + '.' + ext;
     await fsp.rename(file, path.join(MEDIA_DIR, fileOf(key)));
@@ -329,6 +349,7 @@ app.put('/admin/api/titles/:id', needAdmin, async (req, res) => {
 app.delete('/admin/api/titles/:id', needAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query('DELETE FROM catalog_titles WHERE id=$1 RETURNING episodes', [req.params.id]);
+    pool.query('DELETE FROM ratings WHERE title_id=$1', [req.params.id]).catch(() => {});
     if (rows[0]) deleteKeys(keysOf(rows[0].episodes));
     res.json({ ok: true });
   } catch (e) { console.error(e); res.status(500).json({ error: 'Delete failed' }); }
@@ -336,6 +357,20 @@ app.delete('/admin/api/titles/:id', needAdmin, async (req, res) => {
 
 
 /* ---- admin: users ---- */
+/* site settings (contact details shown on the Contact page) */
+const SET_KEYS = ['email', 'whatsapp', 'telegram', 'instagram', 'note'];
+const readSettings = async () => { const o = {}; const { rows } = await pool.query("SELECT k,v FROM site_settings WHERE k LIKE 'contact.%'"); rows.forEach(r => { o[r.k.slice(8)] = r.v; }); return o; };
+app.get('/admin/api/settings', needAdmin, async (req, res) => { try { res.json({ contact: await readSettings() }); } catch (e) { res.status(500).json({ error: 'Failed' }); } });
+app.put('/admin/api/settings', needAdmin, async (req, res) => {
+  try {
+    const c = (req.body && req.body.contact) || {};
+    for (const k of SET_KEYS) {
+      const v = str(c[k], k === 'note' ? 400 : 120).replace(/[<>]/g, '');
+      await pool.query("INSERT INTO site_settings(k,v) VALUES($1,$2) ON CONFLICT (k) DO UPDATE SET v=$2", ['contact.' + k, v]);
+    }
+    res.json({ ok: true });
+  } catch (e) { console.error(e); res.status(500).json({ error: 'Could not save' }); }
+});
 app.get('/admin/api/users', needAdmin, async (req, res) => {
   try {
     const t = await pool.query("SELECT count(*)::int AS total, count(*) FILTER (WHERE created_at > now() - interval '1 day')::int AS today, count(*) FILTER (WHERE created_at > now() - interval '7 days')::int AS week FROM users");
@@ -353,7 +388,10 @@ app.delete('/admin/api/users/:id', needAdmin, async (req, res) => {
     id TEXT PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL, year INT, lang TEXT[] DEFAULT '{}', genre TEXT[] DEFAULT '{}',
     quality TEXT, rating TEXT, runtime TEXT, season INT DEFAULT 1, hue1 INT, hue2 INT, description TEXT, poster TEXT, rights_note TEXT,
     episodes JSONB NOT NULL DEFAULT '[]', created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now())`);
+  await pool.query('ALTER TABLE catalog_titles ADD COLUMN IF NOT EXISTS views INT NOT NULL DEFAULT 0');
   await pool.query(`CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY, email TEXT UNIQUE NOT NULL, pass TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now())`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS ratings(user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title_id TEXT NOT NULL, stars INT NOT NULL CHECK (stars BETWEEN 1 AND 5), updated_at TIMESTAMPTZ DEFAULT now(), PRIMARY KEY(user_id,title_id))`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS site_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL DEFAULT '')`);
   const sweep = async () => { try { for (const f of await fsp.readdir(TMP_DIR)) { const p = path.join(TMP_DIR, f); if (Date.now() - (await fsp.stat(p)).mtimeMs > 864e5) await fsp.unlink(p); } } catch (e) {} };
   sweep(); setInterval(sweep, 6 * 3600e3).unref();
   app.listen(PORT, () => console.log('Every Stream listening on ' + PORT + '; database initialized.'));
