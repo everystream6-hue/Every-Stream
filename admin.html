@@ -85,6 +85,11 @@ label{display:block;font-weight:700;font-size:13px;margin:12px 0 4px;color:var(-
       <input id="backdrop" type="file" accept="image/jpeg,image/png,image/webp">
       <img id="bprev" class="prev" style="width:160px;height:90px" alt="" hidden>
       <label class="muted" style="font-weight:500;margin:6px 0 0"><input id="rmBackdrop" type="checkbox" style="width:auto"> Remove backdrop</label>
+      <label for="trailerUrl">Trailer for the home banner (optional). Paste a YouTube link, <b>or</b> upload a short video below (MP4/WebM, ideally under 30 seconds and under 30 MB). It plays muted in the banner.</label>
+      <input id="trailerUrl" type="text" placeholder="https://www.youtube.com/watch?v=...">
+      <input id="trailerFile" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v">
+      <div class="muted" id="trailerCur"></div>
+      <label class="muted" style="font-weight:500;margin:6px 0 0"><input id="rmTrailer" type="checkbox" style="width:auto"> Remove trailer</label>
     </div>
 
     <h2 id="epHead">Video</h2>
@@ -208,6 +213,7 @@ function addEpisode(d = {}) {
   if (!Object.keys(d.videos || {}).length) vbox.append(langRow('video', {}, videos));
   const b = { el, name, len, videos, subs, prog }; epBlocks.push(b); $('#eps').append(el);
 }
+let curTrailer = null;
 function openForm(t) {
   editing = t || null; epBlocks = []; $('#eps').replaceChildren(); $('#status').textContent = ''; $('#status').className = '';
   $('#formTitle').textContent = t ? 'Edit title' : 'Add title';
@@ -216,6 +222,9 @@ function openForm(t) {
   set('rating', t ? t.rating : 'UA 13+'); set('lang', t ? t.lang.join(', ') : ''); set('genre', t ? t.genre.join(', ') : '');
   set('runtime', t && t.type === 'movie' ? t.runtime : ''); set('season', t ? t.season : 1); set('desc', t && t.description);
   $('#poster').value = ''; $('#rmPoster').checked = false; $('#backdrop').value = ''; $('#rmBackdrop').checked = false;
+  $('#trailerUrl').value = (t && t.trailer && t.trailer.startsWith('yt:')) ? 'https://www.youtube.com/watch?v=' + t.trailer.slice(3) : ''; $('#trailerFile').value = ''; $('#rmTrailer').checked = false;
+  $('#trailerCur').textContent = t && t.trailer && t.trailer.startsWith('media/') ? 'Uploaded trailer is set (upload another file to replace it).' : '';
+  curTrailer = t && t.trailer || null;
   $('#bprev').hidden = !(t && t.backdrop_url); if (t && t.backdrop_url) $('#bprev').src = t.backdrop_url;
   $('#prev').hidden = !(t && t.poster_url); if (t && t.poster_url) $('#prev').src = t.poster_url;
   syncType();
@@ -300,6 +309,11 @@ $('#f').onsubmit = async ev => {
     if (pf) body.poster = await compressPoster(pf); else if ($('#rmPoster').checked) body.poster = '';
     const bf = $('#backdrop').files[0];
     if (bf) body.backdrop = await compressPoster(bf, 1600, 900); else if ($('#rmBackdrop').checked) body.backdrop = '';
+    const tf = $('#trailerFile').files[0], tu = $('#trailerUrl').value.trim();
+    if ($('#rmTrailer').checked) body.trailer = '';
+    else if (tf) { status('Uploading trailer…'); body.trailer = await uploadFile(tf, p => status('Uploading trailer ' + Math.round(p * 100) + '%  - keep this page open')); }
+    else if (tu) body.trailer = tu;
+    else if (curTrailer && curTrailer.startsWith('yt:')) body.trailer = '';
     status('Saving…');
     if (editing) await api('/admin/api/titles/' + encodeURIComponent(editing.id), { method: 'PUT', body: JSON.stringify(body) });
     else await api('/admin/api/titles', { method: 'POST', body: JSON.stringify(body) });
