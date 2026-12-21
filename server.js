@@ -273,6 +273,7 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 const PUBLIC = fs.existsSync(path.join(__dirname, 'public', 'index.html')) ? path.join(__dirname, 'public') : __dirname;
 app.get(['/', '/index.html'], (req, res) => res.sendFile(path.join(PUBLIC, 'index.html')));
 app.get('/admin', (req, res) => res.sendFile(path.join(PUBLIC, 'admin.html')));
+app.get('/diag', (req, res) => res.set('Cache-Control', 'no-store').sendFile(path.join(PUBLIC, 'diag.html'), err => { if (err && !res.headersSent) res.sendStatus(404); }));
 /* PWA files (installable app) */
 const PWA = { '/manifest.webmanifest': 'application/manifest+json', '/sw.js': 'application/javascript', '/icon-192.png': 'image/png', '/icon-512.png': 'image/png', '/icon-maskable-512.png': 'image/png', '/apple-touch-icon.png': 'image/png' };
 for (const [url, type] of Object.entries(PWA)) {
