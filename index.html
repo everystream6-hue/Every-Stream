@@ -378,6 +378,15 @@ body{overflow-x:clip}
   .hshade{background:linear-gradient(to top,rgb(0 0 0 / .7),transparent 55%),linear-gradient(to right,rgb(0 0 0 / .65),transparent 70%)}
 }
 @media(prefers-reduced-motion:reduce){.hslide.on .hpost{animation:none}}
+/* hero trailer */
+.hvid{position:absolute;inset:0;z-index:1;overflow:hidden;opacity:0;transition:opacity .9s ease;pointer-events:none;background:#000}
+.hvid.on{opacity:1}
+.hvid video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hvid iframe{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;pointer-events:none}
+.hshade{z-index:2}.htxt{z-index:3}
+.hslide.hasv .hpost{animation:none}
+.hmute{position:absolute;right:14px;bottom:44px;z-index:5;width:40px;height:40px;border-radius:50%;border:1px solid rgb(255 255 255 / .35);background:rgb(0 0 0 / .45);color:#fff;font-size:18px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.hmute[hidden]{display:none}
 /* contact page */
 .contact{max-width:560px;margin:10px auto 30px}
 .contact h1{font:900 clamp(26px,6vw,36px)/1.1 var(--display);margin:6px 0 8px;letter-spacing:-.02em}
@@ -598,21 +607,53 @@ function rowSec(title, cards, more){
 function heroBanner(items){
   const cats=[['#movies','Movies'],['#series','Series'],['#anime','Anime'],['#mylist','My list']];
   return `<section class="hbanner" aria-label="Featured"><div class="hcats">${cats.map(c=>`<a href="${c[0]}">${c[1]}</a>`).join('')}</div>${items.map((f,i)=>`<article class="hslide${i===0?' on':''}" style="--h1:${f.hue[0]};--h2:${f.hue[1]}" aria-hidden="${i?'true':'false'}">
-    ${(f.poster||f.backdrop)?`<picture>${f.backdrop?`<source media="(min-width:760px)" srcset="${esc(f.backdrop)}">`:''}<img class="hpost${f.backdrop?' bd':''}" src="${esc(f.poster||f.backdrop)}" alt=""></picture>`:''}<div class="hshade"></div>
+    ${(f.poster||f.backdrop)?`<picture>${f.backdrop?`<source media="(min-width:760px)" srcset="${esc(f.backdrop)}">`:''}<img class="hpost${f.backdrop?' bd':''}" src="${esc(f.poster||f.backdrop)}" alt=""></picture>`:''}${f.trailer?`<div class="hvid" data-k="${esc(f.trailer.k)}" data-v="${esc(f.trailer.k==='yt'?f.trailer.id:f.trailer.url)}" aria-hidden="true"></div>`:''}<div class="hshade"></div>
     <div class="htxt"><div class="meta"><span class="pill q">${esc(f.quality)}</span><span class="pill">${esc(f.rating)}</span>${f.rc?`<span class="st">\u2605 ${f.avg.toFixed(1)}</span>`:''}<span>${f.year}</span><span>${esc(f.runtime)}</span></div>
       <h1>${esc(f.title)}</h1><div class="hg">${esc(f.genre.slice(0,3).join(' \u2022 '))}</div><p>${esc(f.desc)}</p>
       <div class="btns"><a class="btn pri" href="#play-${f.id}-1">&#9654; Play</a><button type="button" class="btn sec" data-save="${f.id}"></button><a class="btn sec" href="#title-${f.id}">Info</a></div></div></article>`).join('')}
-    <div class="hdots">${items.map((_,i)=>`<button type="button" data-slide="${i}" aria-label="Slide ${i+1}" class="${i?'':'on'}"></button>`).join('')}</div></section>`;
+    <button type="button" class="hmute" id="hmute" aria-label="Sound on or off" hidden>&#128263;</button><div class="hdots">${items.map((_,i)=>`<button type="button" data-slide="${i}" aria-label="Slide ${i+1}" class="${i?'':'on'}"></button>`).join('')}</div></section>`;
+}
+const TR_OK=()=>!(matchMedia('(prefers-reduced-motion:reduce)').matches||(navigator.connection&&navigator.connection.saveData));
+let trMuted=true;
+function trFit(slide){ const b=document.querySelector('.hbanner'), f=slide&&slide.querySelector('.hvid iframe'); if(!b||!f) return;
+  const w=b.clientWidth,h=b.clientHeight; let iw=w,ih=w*9/16; if(ih<h){ ih=h; iw=h*16/9; } f.style.width=iw+'px'; f.style.height=ih+'px'; }
+function trStop(slide){ const h=slide&&slide.querySelector('.hvid'); if(!h) return; h.classList.remove('on'); slide.classList.remove('hasv'); h.replaceChildren(); }
+function trPlay(slide){
+  if(!slide||!TR_OK()) return; const h=slide.querySelector('.hvid'); if(!h||h.firstChild) return;
+  const k=h.dataset.k, v=h.dataset.v, on=()=>{ if(h.isConnected&&h.firstChild){ h.classList.add('on'); slide.classList.add('hasv'); syncMute(); } };
+  if(k==='file'){
+    const el=document.createElement('video'); el.muted=trMuted; el.loop=true; el.playsInline=true; el.setAttribute('playsinline',''); el.preload='auto'; el.src=v;
+    el.addEventListener('playing',on,{once:true}); el.addEventListener('error',()=>trStop(slide)); h.append(el);
+    el.play().catch(()=>{ el.muted=true; trMuted=true; el.play().catch(()=>{}); });
+  } else {
+    const f=document.createElement('iframe'); f.allow='autoplay; encrypted-media'; f.title='Trailer'; f.tabIndex=-1;
+    f.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(v)+'?autoplay=1&mute=1&controls=0&loop=1&playlist='+encodeURIComponent(v)+'&playsinline=1&modestbranding=1&rel=0&disablekb=1&iv_load_policy=3&enablejsapi=1';
+    f.addEventListener('load',()=>setTimeout(on,1800),{once:true}); h.append(f); trFit(slide);
+  }
+}
+function syncMute(){
+  const bt=document.getElementById('hmute'); if(!bt) return; const s=document.querySelector('.hslide.on'); const live=s&&s.classList.contains('hasv');
+  bt.hidden=!live; bt.innerHTML=trMuted?'&#128263;':'&#128266;'; if(!live) return;
+  const h=s.querySelector('.hvid'), vid=h.querySelector('video'), fr=h.querySelector('iframe');
+  if(vid) vid.muted=trMuted; if(fr&&fr.contentWindow) try{ fr.contentWindow.postMessage(JSON.stringify({event:'command',func:trMuted?'mute':'unMute',args:''}),'*'); }catch(e){}
 }
 function startHero(){
-  const slides=[...document.querySelectorAll('.hslide')]; if(slides.length<2) return;
-  const dots=[...document.querySelectorAll('.hdots button')], box=document.querySelector('.hbanner'); let i=0, x0=null;
-  const go=n=>{ i=(n+slides.length)%slides.length; slides.forEach((s,k)=>{ s.classList.toggle('on',k===i); s.setAttribute('aria-hidden',k!==i); }); dots.forEach((d,k)=>d.classList.toggle('on',k===i)); };
-  const start=()=>{ clearInterval(heroTimer); heroTimer=setInterval(()=>go(i+1),6000); };
-  dots.forEach((d,k)=>d.onclick=()=>{ go(k); start(); });
-  box.addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; clearInterval(heroTimer); },{passive:true});
-  box.addEventListener('touchend',e=>{ if(x0!=null){ const dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>40) go(i+(dx<0?1:-1)); x0=null; } start(); });
-  box.addEventListener('mouseenter',()=>clearInterval(heroTimer)); box.addEventListener('mouseleave',start); start();
+  const slides=[...document.querySelectorAll('.hslide')]; if(!slides.length) return;
+  const dots=[...document.querySelectorAll('.hdots button')], box=document.querySelector('.hbanner'); let i=0, x0=null, tp=null, vis=true;
+  const sched=()=>{ clearTimeout(heroTimer); if(slides.length<2) return; heroTimer=setTimeout(()=>{ go(i+1); },slides[i].classList.contains('hasv')?15000:6500); };
+  const arm=()=>{ clearTimeout(tp); tp=setTimeout(()=>{ if(vis&&!document.hidden&&box.isConnected){ trPlay(slides[i]); setTimeout(sched,2200); } },900); };
+  const go=n=>{ const old=slides[i]; i=(n+slides.length)%slides.length; slides.forEach((s,k)=>{ s.classList.toggle('on',k===i); s.setAttribute('aria-hidden',k!==i); }); dots.forEach((d,k)=>d.classList.toggle('on',k===i));
+    slides.forEach((s,k)=>{ if(k!==i) trStop(s); }); syncMute(); sched(); arm(); };
+  const start=()=>sched();
+  dots.forEach((d,k)=>d.onclick=()=>go(k));
+  box.addEventListener('touchstart',e=>{ x0=e.touches[0].clientX; clearTimeout(heroTimer); },{passive:true});
+  box.addEventListener('touchend',e=>{ if(x0!=null){ const dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>40) go(i+(dx<0?1:-1)); else start(); x0=null; } });
+  box.addEventListener('mouseenter',()=>clearTimeout(heroTimer)); box.addEventListener('mouseleave',start);
+  const hm=document.getElementById('hmute'); if(hm) hm.onclick=e=>{ e.stopPropagation(); trMuted=!trMuted; syncMute(); };
+  if('IntersectionObserver' in window) new IntersectionObserver(en=>{ vis=en[0].isIntersecting; if(!vis) slides.forEach(trStop); else { syncMute(); arm(); } },{threshold:.25}).observe(box);
+  document.addEventListener('visibilitychange',()=>{ if(!box.isConnected) return; if(document.hidden) slides.forEach(trStop); else arm(); });
+  addEventListener('resize',()=>trFit(slides[i]),{passive:true});
+  sched(); arm();
 }
 function homeView(){
   const all=CATALOG.slice();
@@ -1038,47 +1079,4 @@ checkAdmin();
     <h1 class="rise" style="animation-delay:.1s">Stream <em>Movies, Series</em> &amp; Anime</h1>
     <p class="lp rise" style="animation-delay:.2s">Watch in your language with subtitles, rate what you love and pick up right where you left off \u2013 on your phone, tablet or computer.</p>
     <div class="feat rise" style="animation-delay:.25s"><span><b>HD</b> quality</span><span>Multi-language audio</span><span>Subtitles</span><span><b>\u2605</b> Ratings</span></div>
-    <button class="big rise" id="lInstall" style="animation-delay:.3s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>INSTALL APP</button>
-    <div class="cap rise" style="animation-delay:.35s">Install on your Android phone or tablet</div>
-    <button class="web rise" id="lWeb" style="animation-delay:.4s">Or watch on the website \u2192</button>
-    <div class="steps">Install steps for every device \u2193</div>
-    ${card('a','ANDROID','Phone &amp; tablet','INSTALL APP','Chrome: tap <b>\u22EE</b> (top right) \u2192 <b>Install app</b> or <b>Add to Home screen</b>.','cA')}
-    ${card('i','iOS','iPhone &amp; iPad','HOW TO ADD','Safari: tap the <b>Share</b> button \u2192 <b>Add to Home Screen</b> \u2192 <b>Add</b>.','cI')}
-    ${card('c','COMPUTER','Windows, Mac &amp; Linux','WEB \u2014 NO INSTALL','Just keep using the website. In Chrome you can also click the install icon at the right end of the address bar.','cC')}
-  </div>`;
-  box.hidden=false; document.body.style.overflow='hidden';
-  const close=()=>{ try{sessionStorage.setItem('zp:web','1');}catch(e){} box.hidden=true; document.body.style.overflow=''; };
-  $('#lWeb').onclick=close; $('#cC').onclick=close;
-  $('#lInstall').onclick=$('#cA').onclick=()=>doInstall();
-  $('#cI').onclick=()=>$('#cIh').classList.toggle('on');
-  window.addEventListener('appinstalled',close);
-})();
-
-/* ===== toast / surprise / background picker / recent searches ===== */
-let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); }
-document.addEventListener('click',e=>{ if(e.target.closest('[data-sur]')){ e.preventDefault(); surprise(); } });
-function surprise(){ if(!CATALOG.length){ toast('Nothing to pick yet'); return; } const it=CATALOG[Math.random()*CATALOG.length|0]; toast('Surprise: '+it.title); location.hash='title-'+it.id; }
-$('#surprise').addEventListener('click',e=>{ e.preventDefault(); setDrawer(false); surprise(); });
-const BGS=[['aurora','Aurora'],['grid','Neon grid'],['beam','Spotlight'],['stars','Night sky'],['hex','Hexagons'],['off','Off']];
-(function(){
-  const st=$('#stars'); let s=''; for(let i=0;i<42;i++){ s+=`<i class="sd${i%7===0?' c':''}" style="--x:${(Math.random()*100).toFixed(1)}%;--y:${(Math.random()*100).toFixed(1)}%;--s:${(1+Math.random()*2.2).toFixed(1)}px;--d:${(1.8+Math.random()*3.5).toFixed(1)}s;--t:-${(Math.random()*5).toFixed(1)}s"></i>`; } st.insertAdjacentHTML('afterbegin',s);
-  const cur=()=>document.documentElement.dataset.bg||'aurora';
-  const paint=()=>{ const k=cur(); $('#bgName').textContent=(BGS.find(b=>b[0]===k)||BGS[0])[1]; };
-  paint();
-  $('#bgBtn').addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); const i=BGS.findIndex(b=>b[0]===cur()); const n=BGS[(i+1)%BGS.length]; document.documentElement.dataset.bg=n[0]; try{localStorage.setItem('zp:bg',n[0]);}catch(x){} paint(); toast('Background: '+n[1]); });
-})();
-(function(){
-  const q=$('#q'), box=$('#recent'), KEY='zp:recent';
-  const hide=()=>{ box.hidden=true; };
-  const show=()=>{ const r=store.get(KEY,[]); if(!r.length||q.value){ hide(); return; }
-    box.innerHTML='<small>RECENT SEARCHES</small>'+r.map(x=>`<button type="button" data-r="${esc(x)}">${esc(x)}</button>`).join('')+'<button type="button" class="clr" data-rclear>Clear</button>'; box.hidden=false; };
-  const save=()=>{ const v=q.value.trim(); if(v.length<2) return; const r=store.get(KEY,[]).filter(x=>x.toLowerCase()!==v.toLowerCase()); r.unshift(v); store.set(KEY,r.slice(0,6)); };
-  q.addEventListener('focus',show); q.addEventListener('input',()=>{ if(q.value) hide(); else show(); });
-  q.addEventListener('blur',()=>{ save(); setTimeout(hide,200); }); q.addEventListener('keydown',e=>{ if(e.key==='Enter'){ save(); q.blur(); } });
-  box.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
-    if(b.hasAttribute('data-rclear')){ store.set(KEY,[]); hide(); return; }
-    q.value=b.dataset.r; q.dispatchEvent(new Event('input',{bubbles:true})); hide(); });
-})();
-</script>
-
-</body></html>
+    <button class="big rise" id="lInstall" style="animation-delay:.3s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg
