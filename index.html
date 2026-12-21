@@ -1014,6 +1014,10 @@ async function accountView(){
 }
 
 /* ===== router ===== */
+function showFatal(err){
+  console.error(err);
+  app.innerHTML='<div class="empty" style="padding:40px 18px;text-align:center"><h2>Something went wrong</h2><p class="muted">The page could not be shown. Please tap Reload. If it keeps happening, send this text to the site owner:</p><pre style="white-space:pre-wrap;text-align:left;font-size:12px;opacity:.8;background:rgb(255 255 255 / .06);padding:10px;border-radius:10px">'+esc(String(err&&err.stack||err).slice(0,500))+'</pre><button type="button" class="btn pri" onclick="location.reload()">Reload</button></div>';
+}
 function route(){
   clearInterval(heroTimer);
   document.body.classList.toggle('isadmin', (location.hash||'').slice(1)==='admin');
@@ -1022,6 +1026,7 @@ function route(){
     const on = a.dataset.nav===h || (h.startsWith('title-')||h.startsWith('play-')) && false;
     on ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current');
   });
+  try{
   if(h.startsWith('play-')){
     const m = h.match(/^play-(.+)-(\d+)$/); m ? playView(m[1], +m[2]) : (location.hash='home');
   } else if(h.startsWith('title-')){ detailView(h.slice(6)); }
@@ -1030,6 +1035,7 @@ function route(){
   else if(h==='contact'){ contactView(); }
   else if(h==='admin'){ app.innerHTML='<iframe class="admframe" src="/admin" title="Admin panel"></iframe>'; }
   else { listView('home'); }
+  }catch(err){ showFatal(err); }
   document.querySelectorAll('[data-save]').forEach(b=>{
     const id=b.dataset.save, paint=()=>{ const on=getList().includes(id); b.textContent = on?'\u2713 In my list':'+ My list'; b.setAttribute('aria-pressed',on); };
     paint(); b.onclick=()=>{ toggleList(id); paint(); };
@@ -1056,7 +1062,16 @@ $('#theme').addEventListener('click', () => {
 async function checkAdmin(){ try{ const j=await (await fetch('admin/api/me')).json(); document.querySelectorAll('.admOnly').forEach(a=>a.hidden=!j.admin); }catch(e){} }
 document.addEventListener('load', e => { if(e.target.classList && e.target.classList.contains('admframe')) checkAdmin(); }, true);
 checkAdmin();
-(async()=>{ try{ const r=await fetch('api/titles'); if(r.ok) CATALOG=await r.json(); }catch(e){} route(); })();
+(async()=>{
+  app.innerHTML='<div class="empty" style="padding:60px 18px;text-align:center"><p class="muted">Loading… the server may take a few seconds to wake up.</p></div>';
+  let ok=false;
+  for(let n=0;n<4&&!ok;n++){
+    try{ const r=await fetch('api/titles'); if(r.ok){ const j=await r.json(); if(Array.isArray(j)){ CATALOG=j; ok=true; } } }catch(e){}
+    if(!ok) await new Promise(r=>setTimeout(r,1500*(n+1)));
+  }
+  route();
+})();
+window.addEventListener('error',e=>{ if(app&&!app.firstElementChild) showFatal(e.error||e.message); });
 
 /* ===== app-open animation ===== */
 (function(){
@@ -1073,10 +1088,4 @@ checkAdmin();
   const h=location.hash.replace('#','');
   if(standalone||seen||(h&&h!=='home')||/[?&]web=1/.test(location.search)) return;
   const ua=navigator.userAgent, dev=/android/i.test(ua)?'a':/iphone|ipad|ipod/i.test(ua)?'i':'c';
-  const card=(k,name,sub,btn,how,id)=>`<div class="dev rise${dev===k?' me':''}" style="animation-delay:${.15*(['a','i','c'].indexOf(k)+1)+.3}s">${dev===k?'<span class="you">YOUR DEVICE</span>':''}<h3>${name}</h3><p>${sub}</p><button type="button" id="${id}">${btn}</button>${how?`<div class="how" id="${id}h">${how}</div>`:''}</div>`;
-  box.innerHTML=`<div class="lw"><div class="lh"><div class="lg"><svg width="34" height="34" aria-hidden="true"><use href="#eslogo"/></svg><span>EVERY<b>STREAM</b></span></div></div>
-    <div style="text-align:center" class="rise"><span class="badge">\u25CF&nbsp; FREE STREAMING APP</span></div>
-    <h1 class="rise" style="animation-delay:.1s">Stream <em>Movies, Series</em> &amp; Anime</h1>
-    <p class="lp rise" style="animation-delay:.2s">Watch in your language with subtitles, rate what you love and pick up right where you left off \u2013 on your phone, tablet or computer.</p>
-    <div class="feat rise" style="animation-delay:.25s"><span><b>HD</b> quality</span><span>Multi-language audio</span><span>Subtitles</span><span><b>\u2605</b> Ratings</span></div>
-    <button class="big rise" id="lInstall" style="animation-delay:.3s"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg
+  const card=(k,name,sub,btn,how,id)=>`<div class="dev rise${dev===k?' me':''}" style="animation-delay:${.15*(['a','i','c'].indexOf(k)+1)+.3}s">${dev===k?'<span class="you">YOUR DEVICE</span>':''}<h3>${name}</h3><p>${sub}</p><button type="button" id="${id}">${btn}</button>${how?`<div class="how" id="${id}h">${how}</div>`:''}</div
