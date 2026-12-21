@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Every Stream check</title>
+<style>body{margin:0;padding:16px;background:#05070b;color:#e8ecf1;font:15px/1.5 system-ui,sans-serif}h1{font-size:20px}.r{padding:10px 12px;margin:8px 0;border-radius:10px;background:#111826;border-left:4px solid #555;word-break:break-word}.ok{border-color:#22c55e}.bad{border-color:#ef4444}.w{border-color:#f59e0b}button{display:block;width:100%;padding:14px;margin:10px 0;border:0;border-radius:12px;background:#ef4444;color:#fff;font-weight:800;font-size:16px}small{color:#9aa6b5}</style></head><body>
+<h1>Every Stream: quick check</h1><div id="out"><div class="r">Checking…</div></div>
+<button id="fix">Fix: clear app cache and reload</button><small>Send a screenshot of this page to the developer.</small>
+<script>
+const out=document.getElementById('out');const add=(t,c)=>{const d=document.createElement('div');d.className='r '+c;d.textContent=t;out.append(d)};
+(async()=>{out.innerHTML='';
+ add('Browser: '+navigator.userAgent.replace(/^Mozilla\/5.0 /,'').slice(0,110),'w');
+ try{const regs=await navigator.serviceWorker.getRegistrations();const keys=await caches.keys();add('Service worker: '+regs.length+' | caches: '+(keys.join(', ')||'none'),regs.length?'w':'ok')}catch(e){add('Service worker: n/a','w')}
+ try{const r=await fetch('/api/titles',{cache:'no-store'});const t=await r.text();let n='?';try{const j=JSON.parse(t);n=Array.isArray(j)?j.length+' titles':'not a list'}catch(e){n='NOT JSON'}
+  add('Titles API: HTTP '+r.status+' | '+n+(r.ok?'':' | '+t.slice(0,200)),r.ok&&/titles$/.test(n)?'ok':'bad')}catch(e){add('Titles API failed: '+e.message,'bad')}
+ try{const r=await fetch('/',{cache:'no-store'});const h=await r.text();
+  add('Page file: HTTP '+r.status+' | '+h.length+' bytes | trailer code: '+(h.includes('hmute')?'yes':'NO (old file)')+' | safety fix: '+(h.includes('showFatal')?'yes':'NO (old file)'),h.includes('showFatal')?'ok':'bad');
+  const m=[...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(x=>x[1]).sort((a,b)=>b.length-a.length)[0]||'';
+  try{new Function(m);add('App script: no syntax error on this phone','ok')}catch(e){add('App script ERROR on this phone: '+e.message,'bad')}
+ }catch(e){add('Page fetch failed: '+e.message,'bad')}
+ try{const r=await fetch('/sw.js',{cache:'no-store'});const t=await r.text();add('Cache version in sw.js: '+((/CACHE = '([^']+)'/.exec(t)||[])[1]||'?'),'w')}catch(e){}
+})();
+document.getElementById('fix').onclick=async()=>{try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.replace('/?fresh='+Date.now())};
+</script></body></html>
