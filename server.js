@@ -98,13 +98,24 @@ function clean(b, existing) {
   else if (b.backdrop === '' || b.backdrop === null) backdrop = null;
   else if (typeof b.backdrop === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.backdrop) && b.backdrop.length < 1800000) backdrop = b.backdrop;
   else e.push('Backdrop must be a jpg/png/webp image under about 1.3 MB');
+  let trailer;
+  if (b.trailer === undefined) trailer = undefined;
+  else if (b.trailer === '' || b.trailer === null) trailer = null;
+  else if (typeof b.trailer === 'string') {
+    const t = b.trailer.trim(), m = /(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{11})/.exec(t);
+    if (safeKey(t)) trailer = t;
+    else if (m) trailer = 'yt:' + m[1];
+    else if (/^yt:[A-Za-z0-9_-]{11}$/.test(t)) trailer = t;
+    else if (/^[A-Za-z0-9_-]{11}$/.test(t)) trailer = 'yt:' + t;
+    else e.push('Trailer must be a YouTube link or an uploaded video');
+  } else e.push('Trailer must be a YouTube link or an uploaded video');
   const year = parseInt(b.year, 10);
   const row = {
     title, type, year: year >= 1900 && year <= 2100 ? year : new Date().getFullYear(),
     lang: list(b.lang), genre: list(b.genre),
     quality: QUALITIES.includes(b.quality) ? b.quality : 'HD', rating: str(b.rating, 12) || 'UA 13+',
     runtime: str(b.runtime, 30), season: Math.min(50, Math.max(1, parseInt(b.season, 10) || 1)),
-    description: str(b.description, 2000), poster, backdrop, episodes
+    description: str(b.description, 2000), poster, backdrop, trailer, episodes
   };
   if (!row.lang.length) row.lang = [...new Set(episodes.flatMap(x => Object.keys(x.videos)))];
   return { row, errors: e };
@@ -118,11 +129,12 @@ const publicItem = r => {
     poster: r.has_poster ? '/poster/' + encodeURIComponent(r.id) + '?v=' + Math.floor(new Date(r.updated_at).getTime() / 1000) : null,
     backdrop: r.has_backdrop ? '/backdrop/' + encodeURIComponent(r.id) + '?v=' + Math.floor(new Date(r.updated_at).getTime() / 1000) : null
   };
+  if (r.trailer) it.trailer = r.trailer.startsWith('yt:') ? { k: 'yt', id: r.trailer.slice(3) } : (safeKey(r.trailer) ? { k: 'file', url: mediaUrl(r.trailer) } : null);
   if (r.type !== 'movie') it.episodes = r.episodes.map(x => ({ t: x.t, len: x.len }));
   if ((r.episodes || []).some(x => Object.values(x.videos || {}).some(v => v && typeof v === 'object' && v['4K']))) it.quality = '4K';
   return it;
 };
-const COLS = 'id,title,type,year,lang,genre,quality,rating,runtime,season,description,episodes,views,updated_at,(poster IS NOT NULL) AS has_poster,(backdrop IS NOT NULL) AS has_backdrop';
+const COLS = 'id,title,type,year,lang,genre,quality,rating,runtime,season,description,episodes,views,updated_at,(poster IS NOT NULL) AS has_poster,(backdrop IS NOT NULL) AS has_backdrop,trailer';
 const deleteKeys = async keys => { for (const k of keys) { try { await fsp.unlink(path.join(MEDIA_DIR, fileOf(k))); } catch (e) { if (e.code !== 'ENOENT') console.warn('delete failed', k, e.message); } } };
 const keysOf = eps => (eps || []).flatMap(x => Object.values(x.videos || {}).flatMap(v => typeof v === 'string' ? [v] : Object.values(v || {})));
 
@@ -327,20 +339,21 @@ app.post('/admin/api/upload/:id/finish', needAdmin, async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ error: 'Could not finish upload' }); }
 });
 async function saveTitle(id, body, creating) {
-  const { rows } = await pool.query('SELECT episodes FROM catalog_titles WHERE id=$1', [id]);
+  const { rows } = await pool.query('SELECT episodes,trailer FROM catalog_titles WHERE id=$1', [id]);
   const old = rows[0];
   const { row, errors } = clean(body, old);
   if (errors.length) return { errors };
   const vals = [row.title, row.type, row.year, row.lang, row.genre, row.quality, row.rating, row.runtime, row.season,
     hueOf(row.title), (hueOf(row.title) + 60) % 360, row.description, JSON.stringify(row.episodes)];
   if (creating) {
-    await pool.query(`INSERT INTO catalog_titles(id,title,type,year,lang,genre,quality,rating,runtime,season,hue1,hue2,description,episodes,poster,rights_note,backdrop)
-      VALUES($14,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$15,'confirmed by admin',$16)`, [...vals, id, row.poster || null, row.backdrop || null]);
+    await pool.query(`INSERT INTO catalog_titles(id,title,type,year,lang,genre,quality,rating,runtime,season,hue1,hue2,description,episodes,poster,rights_note,backdrop,trailer)
+      VALUES($14,$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13::jsonb,$15,'confirmed by admin',$16,$17)`, [...vals, id, row.poster || null, row.backdrop || null, row.trailer || null]);
   } else {
     await pool.query(`UPDATE catalog_titles SET title=$1,type=$2,year=$3,lang=$4,genre=$5,quality=$6,rating=$7,runtime=$8,season=$9,hue1=$10,hue2=$11,description=$12,episodes=$13::jsonb,
-      poster=CASE WHEN $15::boolean THEN $16 ELSE poster END, backdrop=CASE WHEN $17::boolean THEN $18 ELSE backdrop END, updated_at=now() WHERE id=$14`, [...vals, id, row.poster !== undefined, row.poster || null, row.backdrop !== undefined, row.backdrop || null]);
-    const keep = new Set(keysOf(row.episodes));
-    deleteKeys(keysOf(old.episodes).filter(k => !keep.has(k)));
+      poster=CASE WHEN $15::boolean THEN $16 ELSE poster END, backdrop=CASE WHEN $17::boolean THEN $18 ELSE backdrop END, trailer=CASE WHEN $19::boolean THEN $20 ELSE trailer END, updated_at=now() WHERE id=$14`, [...vals, id, row.poster !== undefined, row.poster || null, row.backdrop !== undefined, row.backdrop || null, row.trailer !== undefined, row.trailer || null]);
+    const tkey = t => safeKey(t) ? [t] : [];
+    const keep = new Set([...keysOf(row.episodes), ...(row.trailer === undefined ? tkey(old.trailer) : tkey(row.trailer))]);
+    deleteKeys([...keysOf(old.episodes), ...tkey(old.trailer)].filter(k => !keep.has(k)));
   }
   return { id };
 }
@@ -362,9 +375,9 @@ app.put('/admin/api/titles/:id', needAdmin, async (req, res) => {
 });
 app.delete('/admin/api/titles/:id', needAdmin, async (req, res) => {
   try {
-    const { rows } = await pool.query('DELETE FROM catalog_titles WHERE id=$1 RETURNING episodes', [req.params.id]);
+    const { rows } = await pool.query('DELETE FROM catalog_titles WHERE id=$1 RETURNING episodes,trailer', [req.params.id]);
     pool.query('DELETE FROM ratings WHERE title_id=$1', [req.params.id]).catch(() => {});
-    if (rows[0]) deleteKeys(keysOf(rows[0].episodes));
+    if (rows[0]) deleteKeys([...keysOf(rows[0].episodes), ...(safeKey(rows[0].trailer) ? [rows[0].trailer] : [])]);
     res.json({ ok: true });
   } catch (e) { console.error(e); res.status(500).json({ error: 'Delete failed' }); }
 });
@@ -404,6 +417,7 @@ app.delete('/admin/api/users/:id', needAdmin, async (req, res) => {
     episodes JSONB NOT NULL DEFAULT '[]', created_at TIMESTAMPTZ DEFAULT now(), updated_at TIMESTAMPTZ DEFAULT now())`);
   await pool.query('ALTER TABLE catalog_titles ADD COLUMN IF NOT EXISTS views INT NOT NULL DEFAULT 0');
   await pool.query('ALTER TABLE catalog_titles ADD COLUMN IF NOT EXISTS backdrop TEXT');
+  await pool.query('ALTER TABLE catalog_titles ADD COLUMN IF NOT EXISTS trailer TEXT');
   await pool.query(`CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY, email TEXT UNIQUE NOT NULL, pass TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT now())`);
   await pool.query(`CREATE TABLE IF NOT EXISTS ratings(user_id INT NOT NULL REFERENCES users(id) ON DELETE CASCADE, title_id TEXT NOT NULL, stars INT NOT NULL CHECK (stars BETWEEN 1 AND 5), updated_at TIMESTAMPTZ DEFAULT now(), PRIMARY KEY(user_id,title_id))`);
   await pool.query(`CREATE TABLE IF NOT EXISTS site_settings(k TEXT PRIMARY KEY, v TEXT NOT NULL DEFAULT '')`);
